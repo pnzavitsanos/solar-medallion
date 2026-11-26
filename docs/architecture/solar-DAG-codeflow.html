@@ -1,0 +1,1578 @@
+<title>SOLAR Fabric Pipeline Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one full-screen canvas (pan + zoom) with a run-order strip on top, a legend bottom-left, a minimap bottom-right and a code panel that slides in from the right (bottom sheet on phones). */
+:root{
+  --bg:#f3f5f7; --canvas:#eef1f4; --surface:#ffffff; --surface-2:#f7f8fa;
+  --fg:#16202a; --muted:#5b6876; --faint:#8a96a3; --line:#d5dbe2; --edge:#7d8a98; --edge-soft:#b3bcc6;
+  --accent:#d0661c; --accent-ink:#ffffff; --sel:#1f6fd1;
+  --c-source:#6b7280; --c-landing:#a07a3c; --c-setup:#7a6aa8; --c-bronze:#b0632a; --c-silver:#5d7a96; --c-gold:#b98a0f; --c-serve:#2f8a6e;
+  --t-source:rgba(107,114,128,.07); --t-landing:rgba(160,122,60,.08); --t-bronze:rgba(176,99,42,.08); --t-silver:rgba(93,122,150,.09); --t-gold:rgba(185,138,15,.09); --t-serve:rgba(47,138,110,.08);
+  --k-kw:#a2361e; --k-fn:#1f5fae; --k-str:#2e7d32; --k-num:#9a5b00; --k-com:#7b8794; --k-mg:#7a4fb0;
+  --code-bg:#f6f7f9;
+  --f-display:"Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --f-body:"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 6px 20px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e1217; --canvas:#11161c; --surface:#18202a; --surface-2:#1d2631;
+  --fg:#e6ebf0; --muted:#9eabb8; --faint:#6f7c89; --line:#2b3643; --edge:#7f8c99; --edge-soft:#465361;
+  --accent:#f08a3e; --accent-ink:#1a0e05; --sel:#5aa2ff;
+  --c-source:#9aa3af; --c-landing:#cfa45e; --c-setup:#a798d6; --c-bronze:#e08a4c; --c-silver:#8fb0cf; --c-gold:#e2b93a; --c-serve:#4fc39d;
+  --t-source:rgba(154,163,175,.06); --t-landing:rgba(207,164,94,.07); --t-bronze:rgba(224,138,76,.07); --t-silver:rgba(143,176,207,.07); --t-gold:rgba(226,185,58,.07); --t-serve:rgba(79,195,157,.07);
+  --k-kw:#ff8d6b; --k-fn:#7cb4ff; --k-str:#8fd694; --k-num:#f2b862; --k-com:#7d8996; --k-mg:#c3a2f0;
+  --code-bg:#121820; --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e1217; --canvas:#11161c; --surface:#18202a; --surface-2:#1d2631;
+  --fg:#e6ebf0; --muted:#9eabb8; --faint:#6f7c89; --line:#2b3643; --edge:#7f8c99; --edge-soft:#465361;
+  --accent:#f08a3e; --accent-ink:#1a0e05; --sel:#5aa2ff;
+  --c-source:#9aa3af; --c-landing:#cfa45e; --c-setup:#a798d6; --c-bronze:#e08a4c; --c-silver:#8fb0cf; --c-gold:#e2b93a; --c-serve:#4fc39d;
+  --t-source:rgba(154,163,175,.06); --t-landing:rgba(207,164,94,.07); --t-bronze:rgba(224,138,76,.07); --t-silver:rgba(143,176,207,.07); --t-gold:rgba(226,185,58,.07); --t-serve:rgba(79,195,157,.07);
+  --k-kw:#ff8d6b; --k-fn:#7cb4ff; --k-str:#8fd694; --k-num:#f2b862; --k-com:#7d8996; --k-mg:#c3a2f0;
+  --code-bg:#121820; --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35); color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;overflow:hidden}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100%}
+header.top{display:flex;flex-direction:column;gap:10px;padding-block:12px 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--surface)}
+.titlerow{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.titlerow p{margin:0;color:var(--muted);font-size:13px;min-width:0;flex:1 1 320px}
+.tools{display:flex;gap:6px;margin-left:auto}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;line-height:1.2;white-space:nowrap}
+.btn:hover{border-color:var(--edge)}
+.btn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.order{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.order .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-right:4px;white-space:nowrap}
+.step{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;background:var(--surface);cursor:pointer;white-space:nowrap;font-size:12.5px}
+.step:hover{border-color:var(--edge)}
+.step b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.step code{font-family:var(--f-mono);font-size:12px}
+.step .sep{color:var(--faint)}
+.arrow{color:var(--faint);font-size:12px}
+.stage{position:relative;flex:1;min-height:0;background:var(--canvas);overflow:hidden}
+#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#svg.panning{cursor:grabbing}
+.layer-rect{stroke-width:1}
+.layer-title{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+.layer-tag{font-family:var(--f-body);font-size:12.5px;fill:var(--muted)}
+.grp-rect{fill:var(--surface);fill-opacity:.55;stroke:var(--line);stroke-width:1.2}
+.grp.click .grp-head{cursor:pointer}
+.grp-name{font-family:var(--f-mono);font-weight:500;font-size:13px;fill:var(--fg)}
+.grp-sub{font-size:11.5px;fill:var(--muted)}
+.grp-head:hover .grp-name{text-decoration:underline}
+.node{cursor:pointer}
+.node .box{stroke-width:1.2}
+.node.code .box{fill:var(--surface);stroke:var(--line)}
+.node.data .box{stroke:none}
+.node .t{font-size:13px;font-weight:600;fill:var(--fg)}
+.node.data .t{font-family:var(--f-mono);font-weight:500;font-size:12px}
+.node .s{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+.node .chip{font-family:var(--f-mono);font-size:10.5px;font-weight:500}
+.node:hover .box{stroke:var(--edge)}
+.node.sel .box{stroke:var(--sel);stroke-width:2.5}
+.edge path{fill:none;stroke:var(--edge);stroke-width:1.4}
+.edge.order path{stroke:var(--edge-soft);stroke-dasharray:5 4}
+.edge text{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted);paint-order:stroke;stroke:var(--canvas);stroke-width:4px;stroke-linejoin:round}
+.dim .node:not(.hl){opacity:.22}
+.dim .edge:not(.hl){opacity:.12}
+.dim .grp:not(.hl) .grp-rect{opacity:.5}
+.edge.hl path{stroke:var(--sel);stroke-width:2}
+.edge.order.hl path{stroke:var(--sel)}
+.zoomed-out .edge text,.zoomed-out .node .s,.zoomed-out .node .chip{display:none}
+.legend{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:12px;width:330px;max-width:calc(100% - 24px);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);font-size:12.5px;max-height:calc(100% - 24px);overflow:auto}
+.legend summary{list-style:none;cursor:pointer;padding:10px 14px;font-family:var(--f-display);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.legend summary::-webkit-details-marker{display:none}
+.legend summary::after{content:"Hide";font-family:var(--f-body);font-weight:500;font-size:12px;color:var(--muted)}
+.legend:not([open]) summary::after{content:"Show"}
+.legend .body{padding:0 14px 12px;display:flex;flex-direction:column;gap:9px}
+.lrow{display:grid;grid-template-columns:12px 1fr;gap:9px;align-items:start;cursor:pointer;border-radius:6px}
+.lrow:hover strong{text-decoration:underline}
+.lrow i{width:12px;height:12px;border-radius:3px;margin-top:3px}
+.lrow strong{font-weight:600}
+.lrow span{color:var(--muted)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding-top:10px;color:var(--muted)}
+.keys svg{display:block}
+.src-note{border-top:1px solid var(--line);padding-top:9px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.mini{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:12px;width:260px;height:56px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;cursor:pointer;touch-action:none}
+.mini svg{width:100%;height:100%;display:block}
+.mini .vp{fill:var(--sel);fill-opacity:.12;stroke:var(--sel);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.zoombar{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:78px;display:flex;flex-direction:column;gap:4px}
+.zoombar .btn{width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:16px;background:var(--surface);box-shadow:var(--shadow)}
+.hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--muted);box-shadow:var(--shadow);pointer-events:none;white-space:nowrap;transition:opacity .4s}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .22s ease;z-index:5}
+.panel.open{transform:none}
+@media (prefers-reduced-motion: reduce){.panel{transition:none}.hint{transition:none}}
+.p-head{padding:14px 18px 12px;padding-right:max(18px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.crumb{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.crumb .pill{color:#fff;border-radius:4px;padding:1px 6px;letter-spacing:.06em}
+.p-title{display:flex;gap:10px;align-items:flex-start}
+.p-title h2{font-family:var(--f-display);font-size:19px;font-weight:600;margin:0;flex:1;text-wrap:balance;line-height:1.25}
+.p-title .x{border:none;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:0 2px}
+.p-meta{font-size:12.5px;color:var(--muted)}
+.p-meta code{font-family:var(--f-mono);font-size:12px;color:var(--fg)}
+.p-body{overflow:auto;padding:14px 18px 24px;padding-right:max(18px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px;min-height:0}
+.lead{font-size:14px;line-height:1.55;margin:0;max-width:65ch}
+.io{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;font-size:12.5px;align-items:start}
+.io > span{color:var(--faint);text-transform:uppercase;letter-spacing:.07em;font-size:11px;padding-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.jump{font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:3px 7px;cursor:pointer;text-align:left}
+.jump:hover{border-color:var(--sel);color:var(--sel)}
+.cell{min-width:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code-bg)}
+.cell-h{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-size:11.5px;color:var(--muted);background:var(--surface-2)}
+.copy{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:2px 8px;font-size:11.5px;cursor:pointer}
+pre{margin:0;padding:12px 14px;font-family:var(--f-mono);font-size:12.5px;line-height:1.55;overflow:auto;tab-size:4;white-space:pre}
+pre.long{max-height:460px}
+.tk-kw{color:var(--k-kw);font-weight:500}.tk-fn{color:var(--k-fn)}.tk-str{color:var(--k-str)}.tk-num{color:var(--k-num)}.tk-com{color:var(--k-com);font-style:italic}.tk-mg{color:var(--k-mg)}
+.blocks{display:flex;flex-direction:column;gap:6px}
+.blocks .jump{font-family:var(--f-body);font-size:13px;padding:8px 10px;display:flex;gap:10px;align-items:baseline}
+.blocks .jump small{font-family:var(--f-mono);color:var(--muted);font-size:11px;margin-left:auto;white-space:nowrap}
+.note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:0;line-height:1.5}
+details.more summary{cursor:pointer;font-size:12.5px;color:var(--sel)}
+@media (max-width:720px){
+  .titlerow p{display:none}
+  .panel{top:auto;width:100%;height:68%;border-left:none;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(105%)}
+  .p-body{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+  .legend{width:calc(100% - 24px)}
+  .mini{display:none}
+  .zoombar{bottom:auto;top:12px}
+  .hint{display:none}
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="titlerow">
+      <h1>SOLAR Fabric Pipeline Map</h1>
+      <p>Every code block of the Fabric build, from the raw CSVs to the Power BI report. Each card is one notebook cell or one statement; the arrows show which table or view flows into the next block. Click a card to read its code.</p>
+      <div class="tools">
+        <button class="btn" id="fitBtn" type="button">Whole pipeline</button>
+        <button class="btn" id="themeBtn" type="button" aria-label="Switch light or dark">Theme</button>
+      </div>
+    </div>
+    <nav class="order" id="order" aria-label="Run order"><span class="lbl">Run order</span></nav>
+  </header>
+  <div class="stage" id="stage">
+    <svg id="svg" role="img" aria-label="Pipeline graph"><g id="world"></g></svg>
+    <div class="hint" id="hint">Drag to move · scroll or pinch to zoom · click a card for its code</div>
+    <div class="zoombar">
+      <button class="btn" id="zin" type="button" aria-label="Zoom in">+</button>
+      <button class="btn" id="zout" type="button" aria-label="Zoom out">−</button>
+    </div>
+    <div class="mini" id="mini" aria-label="Overview map, click to jump"><svg id="miniSvg" preserveAspectRatio="none"></svg></div>
+    <details class="legend" id="legend" open>
+      <summary>How to read this map</summary>
+      <div class="body" id="legendBody"></div>
+    </details>
+    <aside class="panel" id="panel" aria-live="polite">
+      <div class="p-head">
+        <div class="crumb" id="pCrumb"></div>
+        <div class="p-title"><h2 id="pTitle"></h2><button class="x" id="pClose" type="button" aria-label="Close panel">×</button></div>
+        <div class="p-meta" id="pMeta"></div>
+      </div>
+      <div class="p-body" id="pBody"></div>
+    </aside>
+  </div>
+</div>
+
+<script id="graph" type="application/json">{
+ "groups": {
+  "g_local": {
+   "label": "Your PC \u00b7 local Python",
+   "sub": "before Fabric",
+   "layer": "source"
+  },
+  "g_landing": {
+   "label": "lh_solar \u00b7 Files/landing",
+   "sub": "Lakehouse files",
+   "layer": "landing"
+  },
+  "g_nb00": {
+   "label": "nb_00_setup",
+   "sub": "Spark notebook",
+   "layer": "bronze"
+  },
+  "g_nb10": {
+   "label": "nb_10_bronze_reference",
+   "sub": "Python notebook",
+   "layer": "bronze"
+  },
+  "g_nb11": {
+   "label": "nb_11_bronze_fusionsolar",
+   "sub": "PySpark notebook",
+   "layer": "bronze"
+  },
+  "g_nb12": {
+   "label": "nb_12_bronze_solis",
+   "sub": "PySpark notebook",
+   "layer": "bronze"
+  },
+  "g_nb19": {
+   "label": "nb_19_bronze_run",
+   "sub": "runner notebook",
+   "layer": "bronze"
+  },
+  "g_bronze": {
+   "label": "lh_solar \u00b7 bronze",
+   "sub": "Delta tables, all text",
+   "layer": "bronze"
+  },
+  "g_nb20": {
+   "label": "nb_20_silver",
+   "sub": "Spark SQL + PySpark",
+   "layer": "silver"
+  },
+  "g_silver": {
+   "label": "lh_solar \u00b7 silver",
+   "sub": "typed Delta tables",
+   "layer": "silver"
+  },
+  "g_nb21": {
+   "label": "nb_21_silver_checked",
+   "sub": "Spark SQL",
+   "layer": "silver"
+  },
+  "g_proc": {
+   "label": "wh_solar \u00b7 gold.usp_load",
+   "sub": "T-SQL stored procedure",
+   "layer": "gold"
+  },
+  "g_gold": {
+   "label": "wh_solar \u00b7 gold",
+   "sub": "warehouse tables",
+   "layer": "gold"
+  },
+  "g_sm": {
+   "label": "sm_solar",
+   "sub": "Direct Lake semantic model \u00b7 DAX",
+   "layer": "serve"
+  }
+ },
+ "nodes": {
+  "ingest": {
+   "kind": "code",
+   "parent": "g_local",
+   "title": "Download the dataset",
+   "full": "Download the Mendeley dataset",
+   "where": "python/src/ingest.py",
+   "lang": "Python",
+   "engine": "Your PC \u00b7 Python script",
+   "lead": "Calls the Mendeley public API, lists the files of dataset 4zgsckxpdy version 2 and downloads each one into data/raw/v2, skipping files that are already there with the right size.",
+   "cells": [
+    {
+     "label": "python/src/ingest.py",
+     "lang": "Python",
+     "code": "from pathlib import Path\nimport requests\n\n# ---- parameters----\nDATASET_ID = \"4zgsckxpdy\"\nVERSION = 2\nROOT = Path(__file__).resolve().parents[2]\nTARGET_DIR = ROOT / \"data\" / \"raw\" / f\"v{VERSION}\"\n\nAPI_URL = (f\"https://data.mendeley.com/public-api/datasets/\"\n           f\"{DATASET_ID}/files?folder_id=root&version={VERSION}\")\n\n\ndef main():\n    # 1. Create TARGET_DIR if it doesn't exist\n    #    hint: TARGET_DIR.mkdir(parents=True, exist_ok=True)\n    TARGET_DIR.mkdir(parents=True, exist_ok=True)\n\n    # 2. Call the API and turn the JSON into a Python list\n    #    hint: requests.get(API_URL).json()\n  \n    files = requests.get(API_URL).json()\n    print(len(files))\n\n    for file in files:\n        local_path = TARGET_DIR / file[\"filename\"]\n        if local_path.exists() and local_path.stat().st_size == file[\"size\"]:\n            print(\"skipping\", file[\"filename\"])\n            continue\n        else:\n            download_url = file[\"content_details\"][\"download_url\"]\n            response = requests.get(download_url)\n            response.raise_for_status()\n            with open(local_path, \"wb\") as f:\n                f.write(response.content)\n            print(f\"Downloaded {file['filename']} ({file['size']} bytes)\")   \n    pass\n\n\nif __name__ == \"__main__\":\n    main()"
+    }
+   ],
+   "layer": "source"
+  },
+  "raw": {
+   "kind": "data",
+   "parent": "g_local",
+   "title": "data/raw/v2",
+   "rows": "Mendeley download",
+   "lead": "The untouched files published with the SolarMagix paper: the two vendor readings files plus the reference CSVs (devices, stations, sources, state mappings). Never modified.",
+   "layer": "source"
+  },
+  "fault": {
+   "kind": "code",
+   "parent": "g_local",
+   "title": "Make the data messy again",
+   "full": "Fault injection",
+   "where": "fault_injection/inject_faults.py",
+   "lang": "Python",
+   "engine": "Your PC \u00b7 Python script, fixed seed",
+   "lead": "The authors had already half-cleaned the vendor files. This script turns them back into what the vendor APIs most likely delivered: one CSV per day, gaps, resent files, duplicates, orphan devices, watts instead of kilowatts, mixed timestamp formats and two delimiters for Solis. It also writes an answer key of every fault, used only to grade silver afterwards.",
+   "cells": [
+    {
+     "label": "fault_injection/inject_faults.py",
+     "lang": "Python",
+     "code": "\"\"\"\nFault injection for the SOLAR project.\n\nThe two \"raw\" vendor files published with the SolarMagix paper were already\nhalf-cleaned by the authors: renamed columns, UTC timestamps, no duplicates,\nand four extra columns they calculated themselves. This script turns them\nback into what the vendor APIs most likely delivered: messy daily exports.\n\n    Input  (never modified):\n        data/raw/v2/fusionsolar_energy_production.csv\n        data/raw/v2/solis_energy_production.csv\n\n    Output:\n        data/landing/fusionsolar/fusionsolar_YYYY-MM-DD.csv   one file per day\n        data/landing/solis/solis_YYYY-MM-DD.csv               one file per day\n        data/answer_key/...                                   what was broken\n\nBronze reads data/landing. The answer key is only for grading Silver later,\nso don't look at it while you build the cleaning logic.\n\nRun it from the SOLAR folder:\n    python fault_injection/inject_faults.py\n\nEvery fault is described in fault_injection/README.md.\n\"\"\"\n\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\n# ---------------------------------------------------------------------------\n# Parameters\n# ---------------------------------------------------------------------------\n\nSEED = 700  # same seed = same faults on every run\n\n# __file__ is the path of this script, so ROOT is found no matter which\n# folder you run it from: fault_injection/ -> one level up = SOLAR\nROOT = Path(__file__).resolve().parent.parent\nRAW_DIR = ROOT / \"data\" / \"raw\" / \"v2\"\nLANDING_DIR = ROOT / \"data\" / \"landing\"\nANSWER_DIR = ROOT / \"data\" / \"answer_key\"\n\n# How often each fault happens (share of rows, files or device-days)\nRATES = {\n    \"gap_device_days\": 0.01,       # device-days that lose a 1-4 hour block\n    \"resend_files\": 0.30,          # daily files that repeat the previous day's last 2 hours\n    \"resend_hours\": 2,\n    \"preliminary_values\": 0.05,    # of re-sent rows: first delivery had a wrong value\n    \"in_file_duplicates\": 0.002,   # rows that appear twice in the same file\n    \"null_values\": 0.003,          # rows with one measurement missing\n    \"sensor_overflow\": 0.0002,     # temperature reads 6553.5 (0xFFFF / 10)\n    \"counter_glitch\": 0.0003,      # lifetime counter drops to 0 for one reading\n    \"unknown_state\": 0.0005,       # state code that is not in the mapping table\n    \"messy_device_id\": 0.002,      # extra spaces or upper case in the device id\n    \"solis_comma_decimal\": 0.05,   # Solis files exported with ; and decimal comma\n    \"solis_day_first_dates\": 0.05, # Solis files with dd/mm/yyyy timestamps\n}\n\nORPHAN_DEVICE_ID = \"0000deadbeef0000deadbeef00000000\"  # not in devices.csv\nORPHAN_DAYS = 3\nSOLIS_UTC_OFFSET = pd.Timedelta(hours=1)  # Solis returns local time, UTC+01:00\n\n# The authors' own columns: no vendor sends these, so they are removed\nDERIVED_COLUMNS = [\"prev_cumsum_today\", \"prev_measured_ts\", \"prev_ts\",\n                   \"data_status\", \"produced_energy\"]\n\n# Vendor column names, from paper Table 8 (our name -> vendor name)\nVENDOR_NAMES = {\n    \"fusionsolar\": {\n        \"device_hash_id\": \"device_id\",\n        \"measured_ts\": \"collect_time\",\n        \"ac_power\": \"active_power\",\n        \"cumsum_today\": \"day_cap\",\n        \"cumsum_total\": \"total_cap\",\n        \"state\": \"inverter_state\",\n    },\n    \"solis\": {\n        \"device_hash_id\": \"inverter_id\",\n        \"measured_ts\": \"timestamp\",\n        \"ac_power\": \"total_ac_power\",\n        \"cumsum_today\": \"eToday\",\n        \"cumsum_total\": \"eTotal\",\n    },\n}\n\nMEASURES = [\"ac_power\", \"dc_power\", \"efficiency\", \"cumsum_today\",\n            \"cumsum_total\", \"temperature\"]\n\nrng = np.random.default_rng(SEED)\nfault_log = []   # small tables of row-level faults\nfile_log = []    # one dict per file-level fault\n\n\n# ---------------------------------------------------------------------------\n# Helpers\n# ---------------------------------------------------------------------------\n\ndef log_rows(rows, vendor, fault_type, column, original, injected):\n    \"\"\"Write one answer-key entry per affected row.\"\"\"\n    if len(rows) == 0:\n        return\n    fault_log.append(pd.DataFrame({\n        \"vendor\": vendor,\n        \"file\": rows[\"_file\"].to_numpy(),\n        \"device_hash_id\": rows[\"_true_id\"].to_numpy(),\n        \"measured_ts_utc\": rows[\"_true_ts\"].to_numpy(),\n        \"fault_type\": fault_type,\n        \"column\": column,\n        \"original_value\": list(original),\n        \"injected_value\": list(injected),\n    }))\n\n\ndef pick(index, share):\n    \"\"\"Pick a random share of an index (at least 0 rows).\"\"\"\n    n = int(round(len(index) * share))\n    return rng.choice(index, size=n, replace=False) if n else index[:0]\n\n\n# ---------------------------------------------------------------------------\n# Fault steps (each step works on one vendor table)\n# ---------------------------------------------------------------------------\n\ndef remove_gaps(df, vendor):\n    \"\"\"Delete a 1-4 hour block for some device-days: data that never arrived.\"\"\"\n    df[\"_day\"] = df[\"_ts\"].dt.floor(\"D\")\n    device_days = df[[\"device_hash_id\", \"_day\"]].drop_duplicates()\n    chosen = device_days.sample(frac=RATES[\"gap_device_days\"], random_state=SEED)\n\n    drop_idx = []\n    for _, dd in chosen.iterrows():\n        start = dd[\"_day\"] + pd.Timedelta(hours=int(rng.integers(5, 15)))\n        end = start + pd.Timedelta(hours=int(rng.integers(1, 5)))\n        mask = ((df[\"device_hash_id\"] == dd[\"device_hash_id\"])\n                & (df[\"_ts\"] >= start) & (df[\"_ts\"] < end))\n        drop_idx.extend(df.index[mask])\n\n    removed = df.loc[drop_idx].assign(vendor=vendor)\n    return df.drop(index=drop_idx).drop(columns=\"_day\"), removed\n\n\ndef add_orphan_device(df, vendor):\n    \"\"\"Copy a few days of one real inverter under an id that is not registered.\"\"\"\n    source_id = df[\"device_hash_id\"].iloc[0]\n    days = sorted(df.loc[df[\"device_hash_id\"] == source_id, \"_ts\"].dt.floor(\"D\").unique())\n    start = pd.Timestamp(days[len(days) // 2])\n    end = start + pd.Timedelta(days=ORPHAN_DAYS)\n    copy = df[(df[\"device_hash_id\"] == source_id)\n              & (df[\"_ts\"] >= start) & (df[\"_ts\"] < end)].copy()\n    copy[\"device_hash_id\"] = ORPHAN_DEVICE_ID\n    copy[\"_true_id\"] = \"(not a real device)\"\n    copy[\"_orphan\"] = True\n    return pd.concat([df, copy], ignore_index=True), source_id, start, end\n\n\ndef assign_files(df, vendor):\n    \"\"\"Each row goes into the daily file of its (vendor-local) date.\"\"\"\n    local = df[\"_ts\"] + (SOLIS_UTC_OFFSET if vendor == \"solis\" else pd.Timedelta(0))\n    df[\"_file_day\"] = local.dt.floor(\"D\")\n    df[\"_file\"] = vendor + \"_\" + df[\"_file_day\"].dt.strftime(\"%Y-%m-%d\") + \".csv\"\n    return df\n\n\ndef add_resends(df, vendor):\n    \"\"\"Late-arriving data: the fetcher asks for a window that overlaps the\n    previous delivery, so some files repeat each device's last hours from the\n    previous file (a per-device look-back: counted from that device's last\n    reading, because inverters sleep at night).\n    For a few re-sent rows the FIRST delivery was preliminary (wrong) and the\n    re-send carries the correct value, so 'latest file wins' is the right rule.\"\"\"\n    days = sorted(df[\"_file_day\"].unique())\n    chosen_days = pick(np.array(days[1:]), RATES[\"resend_files\"])\n    device_last = df.groupby([\"_file_day\", \"_true_id\"])[\"_ts\"].transform(\"max\")\n    cutoff = device_last - pd.Timedelta(hours=RATES[\"resend_hours\"])\n    copies = []\n    for day in chosen_days:\n        day = pd.Timestamp(day)\n        prev_day = day - pd.Timedelta(days=1)\n        mask = (df[\"_file_day\"] == prev_day) & (df[\"_ts\"] > cutoff) & (~df[\"_orphan\"])\n        c = df[mask].copy()\n        c[\"_file_day\"] = day\n        c[\"_file\"] = vendor + \"_\" + day.strftime(\"%Y-%m-%d\") + \".csv\"\n        c[\"_resend\"] = True\n        copies.append(c)\n    resent = pd.concat(copies) if copies else df.iloc[:0]\n\n    # log the duplicates\n    log_rows(resent, vendor, \"duplicate_resend\", \"(whole row)\",\n             [\"previous day's file\"] * len(resent), [\"repeated in this file\"] * len(resent))\n\n    # preliminary values: change ac_power in the ORIGINAL (earlier) row\n    originals = df.index[df.set_index([\"_true_id\", \"_true_ts\"]).index.isin(\n        resent.set_index([\"_true_id\", \"_true_ts\"]).index)]\n    prelim_idx = pick(originals, RATES[\"preliminary_values\"])\n    old = df.loc[prelim_idx, \"ac_power\"]\n    factor = rng.uniform(0.80, 0.95, size=len(prelim_idx))\n    new = (old * factor).round(3)\n    df.loc[prelim_idx, \"ac_power\"] = new\n    log_rows(df.loc[prelim_idx], vendor, \"preliminary_value\", \"ac_power\", old, new)\n\n    return pd.concat([df, resent], ignore_index=True)\n\n\ndef inject_values(df, vendor):\n    \"\"\"Row-level value faults on first deliveries of real devices.\"\"\"\n    target = df.index[~df[\"_resend\"] & ~df[\"_orphan\"]]\n    measures = [m for m in MEASURES if m in df.columns]\n    df[measures + [\"state\"]] = df[measures + [\"state\"]].astype(object)\n\n    # missing values: one random measurement per chosen row\n    idx = pick(target, RATES[\"null_values\"])\n    cols = rng.choice(measures, size=len(idx))\n    for col in measures:\n        rows = idx[cols == col]\n        if vendor == \"fusionsolar\":\n            markers = [\"\"] * len(rows)               # FusionSolar: empty cell\n        else:\n            markers = list(rng.choice([\"NULL\", \"NULL\", \"N/A\"], size=len(rows)))\n        log_rows(df.loc[rows], vendor, \"missing_value\", col, df.loc[rows, col],\n                 [m or \"(empty)\" for m in markers])\n        df.loc[rows, col] = markers\n\n    # sensor overflow\n    idx = pick(target, RATES[\"sensor_overflow\"])\n    log_rows(df.loc[idx], vendor, \"sensor_overflow\", \"temperature\",\n             df.loc[idx, \"temperature\"], [6553.5] * len(idx))\n    df.loc[idx, \"temperature\"] = 6553.5\n\n    # lifetime counter drops to zero\n    idx = pick(target, RATES[\"counter_glitch\"])\n    log_rows(df.loc[idx], vendor, \"counter_glitch\", \"cumsum_total\",\n             df.loc[idx, \"cumsum_total\"], [0] * len(idx))\n    df.loc[idx, \"cumsum_total\"] = 0\n\n    # unknown state code\n    bad_state = 9999 if vendor == \"fusionsolar\" else 4\n    idx = pick(target, RATES[\"unknown_state\"])\n    log_rows(df.loc[idx], vendor, \"unknown_state\", \"state\",\n             df.loc[idx, \"state\"], [bad_state] * len(idx))\n    df.loc[idx, \"state\"] = bad_state\n\n    # messy device ids\n    idx = pick(target, RATES[\"messy_device_id\"])\n    old = df.loc[idx, \"device_hash_id\"]\n    new = [f\"  {v} \" if vendor == \"fusionsolar\" else v.upper() for v in old]\n    log_rows(df.loc[idx], vendor, \"messy_device_id\", \"device_hash_id\", old, new)\n    df.loc[idx, \"device_hash_id\"] = new\n    return df\n\n\ndef add_in_file_duplicates(df, vendor):\n    \"\"\"The same reading twice inside one file.\"\"\"\n    idx = pick(df.index[~df[\"_resend\"]], RATES[\"in_file_duplicates\"])\n    dups = df.loc[idx].copy()\n    log_rows(dups, vendor, \"duplicate_in_file\", \"(whole row)\",\n             [\"once\"] * len(dups), [\"twice\"] * len(dups))\n    return pd.concat([df, dups], ignore_index=True)\n\n\ndef watts_instead_of_kilowatts(df, devices):\n    \"\"\"FusionSolar: one station reports power in W instead of kW for a month.\"\"\"\n    fs_stations = devices.loc[devices[\"device_hash_id\"].isin(df[\"_true_id\"]), \"station_hash_id\"]\n    station = sorted(fs_stations.unique())[int(rng.integers(0, fs_stations.nunique()))]\n    station_devices = devices.loc[devices[\"station_hash_id\"] == station, \"device_hash_id\"]\n    months = sorted(df[\"_file_day\"].dt.to_period(\"M\").unique())\n    month = months[len(months) // 2]\n\n    mask = df[\"_true_id\"].isin(station_devices) & (df[\"_file_day\"].dt.to_period(\"M\") == month)\n    for col in [\"ac_power\", \"dc_power\"]:\n        numeric = pd.to_numeric(df.loc[mask, col], errors=\"coerce\")\n        df.loc[mask, col] = (numeric * 1000).round(1).where(numeric.notna(), df.loc[mask, col])\n    for f in sorted(df.loc[mask, \"_file\"].unique()):\n        file_log.append({\"vendor\": \"fusionsolar\", \"file\": f, \"fault_type\": \"watts_not_kilowatts\",\n                         \"detail\": f\"rows of station {station}: active_power and dc_power in W\"})\n    return df\n\n\n# ---------------------------------------------------------------------------\n# Formatting and writing\n# ---------------------------------------------------------------------------\n\ndef format_timestamps(df, vendor):\n    if vendor == \"fusionsolar\":\n        # FusionSolar API: collectTime in epoch milliseconds (UTC)\n        df[\"measured_ts\"] = (df[\"_ts\"] - pd.Timestamp(\"1970-01-01\")) // pd.Timedelta(milliseconds=1)\n    else:\n        # Solis: local time UTC+01:00, with no offset written in the file\n        df[\"measured_ts\"] = (df[\"_ts\"] + SOLIS_UTC_OFFSET).dt.strftime(\"%Y-%m-%d %H:%M:%S\")\n    return df\n\n\ndef write_files(df, vendor):\n    out_dir = LANDING_DIR / vendor\n    out_dir.mkdir(parents=True, exist_ok=True)\n    for old in out_dir.glob(\"*.csv\"):   # start clean on every run\n        old.unlink()\n\n    files = sorted(df[\"_file\"].unique())\n    comma_files = set(pick(np.array(files), RATES[\"solis_comma_decimal\"])) if vendor == \"solis\" else set()\n    dayfirst_files = set(pick(np.array(files), RATES[\"solis_day_first_dates\"])) if vendor == \"solis\" else set()\n\n    keep = [c for c in df.columns if not c.startswith(\"_\")]\n    for name, part in df.groupby(\"_file\"):\n        part = part.sample(frac=1, random_state=SEED)[keep]  # APIs don't promise row order\n        sep = \",\"\n        if name in dayfirst_files:\n            ts = pd.to_datetime(part[\"measured_ts\"])\n            part = part.assign(measured_ts=ts.dt.strftime(\"%d/%m/%Y %H:%M:%S\"))\n            file_log.append({\"vendor\": vendor, \"file\": name, \"fault_type\": \"day_first_dates\",\n                             \"detail\": \"timestamps written as dd/mm/yyyy HH:MM:SS\"})\n        if name in comma_files:\n            measure_cols = [VENDOR_NAMES[vendor].get(c, c) for c in MEASURES if c in df.columns]\n            part = part.rename(columns=VENDOR_NAMES[vendor])\n            for c in measure_cols:\n                part[c] = part[c].astype(str).str.replace(\".\", \",\", regex=False).replace(\"nan\", \"\")\n            sep = \";\"\n            file_log.append({\"vendor\": vendor, \"file\": name, \"fault_type\": \"comma_decimal\",\n                             \"detail\": \"separator ; and decimal comma (European locale export)\"})\n        else:\n            part = part.rename(columns=VENDOR_NAMES[vendor])\n        part.to_csv(out_dir / name, index=False, sep=sep)\n    return len(files)\n\n\n# ---------------------------------------------------------------------------\n# Main\n# ---------------------------------------------------------------------------\n\ndef process(vendor, devices):\n    print(f\"\\n=== {vendor} ===\")\n    df = pd.read_csv(RAW_DIR / f\"{vendor}_energy_production.csv\")\n    print(f\"raw rows: {len(df):,}\")\n\n    # keep the authors' own quality flags (data_status = 1) as a reference\n    # for the natural problems that were already in the data\n    flagged = df.loc[df[\"data_status\"] == 1, [\"device_hash_id\", \"measured_ts\"]]\n    flagged = flagged.assign(vendor=vendor)\n\n    df = df.drop(columns=[c for c in DERIVED_COLUMNS if c in df.columns])\n    if vendor == \"solis\":\n        df = df.drop(columns=[\"efficiency\"])  # Solis does not send it; the authors derived it\n    file_log.append({\"vendor\": vendor, \"file\": \"(all files)\", \"fault_type\": \"vendor_schema\",\n                     \"detail\": \"vendor column names; authors' derived columns removed\"})\n\n    df[\"_true_id\"] = df[\"device_hash_id\"]\n    df[\"_true_ts\"] = df[\"measured_ts\"]\n    df[\"_ts\"] = pd.to_datetime(df[\"measured_ts\"], utc=True).dt.tz_localize(None)\n    df[\"_orphan\"] = False\n    df[\"_resend\"] = False\n\n    df, removed = remove_gaps(df, vendor)\n    print(f\"rows removed as gaps: {len(removed):,}\")\n\n    df = assign_files(df, vendor)\n    if vendor == \"fusionsolar\":\n        df, src, start, end = add_orphan_device(df, vendor)\n        df = assign_files(df, vendor)\n        orphan_files = sorted(df.loc[df[\"_orphan\"], \"_file\"].unique())\n        for f in orphan_files:\n            file_log.append({\"vendor\": vendor, \"file\": f, \"fault_type\": \"unknown_device\",\n                             \"detail\": f\"device {ORPHAN_DEVICE_ID} is not in devices.csv \"\n                                       f\"(copy of {src})\"})\n\n    df = add_resends(df, vendor)\n    df = inject_values(df, vendor)\n    df = add_in_file_duplicates(df, vendor)\n    if vendor == \"fusionsolar\":\n        df = watts_instead_of_kilowatts(df, devices)\n\n    df = format_timestamps(df, vendor)\n    n_files = write_files(df, vendor)\n    print(f\"landing rows: {len(df):,} in {n_files} daily files\")\n    return removed, flagged\n\n\ndef main():\n    devices = pd.read_csv(RAW_DIR / \"devices.csv\")\n    results = [process(v, devices) for v in [\"fusionsolar\", \"solis\"]]\n    removed = [r[0] for r in results]\n    flagged = pd.concat([r[1] for r in results], ignore_index=True)\n\n    ANSWER_DIR.mkdir(parents=True, exist_ok=True)\n    faults = pd.concat(fault_log, ignore_index=True)\n    faults.insert(0, \"fault_id\", range(1, len(faults) + 1))\n    faults.to_csv(ANSWER_DIR / \"faults_log.csv\", index=False)\n    pd.DataFrame(file_log).to_csv(ANSWER_DIR / \"file_faults.csv\", index=False)\n    flagged.to_csv(ANSWER_DIR / \"authors_flags.csv\", index=False)\n\n    removed = pd.concat(removed)\n    keep = [c for c in removed.columns if not c.startswith(\"_\")]\n    removed[keep].to_csv(ANSWER_DIR / \"removed_rows.csv\", index=False)\n\n    summary = pd.concat([\n        faults.groupby([\"vendor\", \"fault_type\"]).size().reset_index(name=\"count\")\n              .assign(counted_in=\"rows\"),\n        removed.groupby(\"vendor\").size().reset_index(name=\"count\")\n               .assign(fault_type=\"gap_removed\", counted_in=\"rows\"),\n        pd.DataFrame(file_log).groupby([\"vendor\", \"fault_type\"]).size()\n          .reset_index(name=\"count\").assign(counted_in=\"files\"),\n    ], ignore_index=True).sort_values([\"vendor\", \"counted_in\", \"fault_type\"])\n    summary.to_csv(ANSWER_DIR / \"summary.csv\", index=False)\n    print(\"\\n=== summary ===\")\n    print(summary.to_string(index=False))\n    print(f\"\\nLanding files: {LANDING_DIR}\")\n    print(f\"Answer key:    {ANSWER_DIR}\")\n\n\nif __name__ == \"__main__\":\n    main()"
+    }
+   ],
+   "layer": "source"
+  },
+  "land_ref": {
+   "kind": "data",
+   "parent": "g_landing",
+   "title": "reference/",
+   "rows": "6 CSV files",
+   "lead": "Devices, stations, sources and the state mappings, uploaded as they are. Small: at most 66 rows each.",
+   "layer": "landing"
+  },
+  "land_fs": {
+   "kind": "data",
+   "parent": "g_landing",
+   "title": "fusionsolar/",
+   "rows": "134 daily CSVs",
+   "lead": "FusionSolar exports, one file per UTC day. Time is epoch milliseconds in UTC.",
+   "layer": "landing"
+  },
+  "land_so": {
+   "kind": "data",
+   "parent": "g_landing",
+   "title": "solis/",
+   "rows": "338 daily CSVs",
+   "lead": "Solis exports, one file per local day. 321 files use commas and 17 use semicolons. Time is local (UTC+01:00) in two text formats.",
+   "layer": "landing"
+  },
+  "setup": {
+   "kind": "code",
+   "parent": "g_nb00",
+   "title": "Create the three schemas",
+   "full": "Create the three layers",
+   "where": "cells 1\u20132",
+   "lang": "Spark SQL",
+   "engine": "Spark notebook \u00b7 %%sql cell",
+   "lead": "The first notebook only prepares the lakehouse: one schema per Medallion layer. A schema is a folder for tables, so bronze.devices and silver.readings can live side by side.",
+   "cells": [
+    {
+     "label": "cell 1 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nCREATE SCHEMA IF NOT EXISTS bronze;\nCREATE SCHEMA IF NOT EXISTS silver;\nCREATE SCHEMA IF NOT EXISTS gold;"
+    },
+    {
+     "label": "cell 2 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nSHOW SCHEMAS"
+    }
+   ],
+   "layer": "bronze"
+  },
+  "ref1": {
+   "kind": "code",
+   "parent": "g_nb10",
+   "title": "Imports, token, paths",
+   "full": "Reference files: imports and settings",
+   "where": "cell 1",
+   "lang": "Python",
+   "engine": "Python notebook \u00b7 one machine, no Spark",
+   "lead": "The reference files are tiny (at most 66 rows), so a plain Python notebook with pandas is faster and cheaper than starting Spark. This first cell only prepares names and credentials.",
+   "cells": [
+    {
+     "label": "cell 1",
+     "lang": "Python",
+     "code": "import os\nimport pandas as pd\nfrom deltalake import write_deltalake\n \ntoken = notebookutils.credentials.getToken(\"storage\")\noptions = {\"bearer_token\": token, \"use_fabric_endpoint\": \"true\"}\n \nfolder = \"/lakehouse/default/Files/landing/reference\"\nbase = \"abfss://SOLAR-dev@onelake.dfs.fabric.microsoft.com/lh_solar.Lakehouse/Tables/bronze\""
+    }
+   ],
+   "layer": "bronze"
+  },
+  "ref2": {
+   "kind": "code",
+   "parent": "g_nb10",
+   "title": "One loop for six tables",
+   "full": "Reference files: one loop for six tables",
+   "where": "cell 2",
+   "lang": "Python",
+   "engine": "Python notebook",
+   "lead": "One loop loads every file in the folder, whatever its name. Add a seventh reference file tomorrow and it is loaded without changing a line.",
+   "cells": [
+    {
+     "label": "cell 2",
+     "lang": "Python",
+     "code": "for name in sorted(os.listdir(folder)):\n    df = pd.read_csv(f\"{folder}/{name}\", dtype=str, keep_default_na=False)\n    df[\"source_file\"] = name\n    table = name.replace(\".csv\", \"\")\n    write_deltalake(f\"{base}/{table}\", df, mode=\"overwrite\", storage_options=options)\n    print(table, df.shape)"
+    }
+   ],
+   "layer": "bronze"
+  },
+  "fs": {
+   "kind": "code",
+   "parent": "g_nb11",
+   "title": "Read the whole folder",
+   "full": "FusionSolar: a whole folder in three lines",
+   "where": "cells 1\u20133",
+   "lang": "PySpark",
+   "engine": "PySpark notebook \u00b7 Spark cluster",
+   "lead": "725,604 rows in 134 files: this is Spark's job. PySpark is Python code that gives orders to Spark, which does the work in parallel on several machines.",
+   "cells": [
+    {
+     "label": "cell 1 \u00b7 PySpark",
+     "lang": "PySpark",
+     "code": "from pyspark.sql.functions import col\n \nfs = spark.read.csv(\"Files/landing/fusionsolar\", header=True)\nfs = fs.withColumn(\"source_file\", col(\"_metadata.file_name\"))"
+    },
+    {
+     "label": "cell 2 \u00b7 PySpark",
+     "lang": "PySpark",
+     "code": "print(fs.count())"
+    },
+    {
+     "label": "cell 3 \u00b7 PySpark",
+     "lang": "PySpark",
+     "code": "fs.write.mode(\"overwrite\").saveAsTable(\"bronze.readings_fusionsolar\")"
+    }
+   ],
+   "layer": "bronze"
+  },
+  "solis1": {
+   "kind": "code",
+   "parent": "g_nb12",
+   "title": "Sort files by delimiter",
+   "full": "Solis: sort the files by delimiter",
+   "where": "cell 1",
+   "lang": "PySpark",
+   "engine": "Plain Python inside a PySpark notebook",
+   "lead": "Spark reads a folder with one separator. Solis has two, so plain Python looks at each file's first line before Spark reads anything.",
+   "cells": [
+    {
+     "label": "cell 1",
+     "lang": "PySpark",
+     "code": "import os\nfrom pyspark.sql.functions import col\n \nfolder = \"/lakehouse/default/Files/landing/solis\"\ncomma_files = []\nsemi_files = []\n \nfor name in sorted(os.listdir(folder)):\n    with open(f\"{folder}/{name}\") as f:\n        header = f.readline()\n    path = f\"Files/landing/solis/{name}\"\n    if \";\" in header:\n        semi_files.append(path)\n    else:\n        comma_files.append(path)\n \nprint(len(comma_files), len(semi_files))"
+    }
+   ],
+   "layer": "bronze"
+  },
+  "solis2": {
+   "kind": "code",
+   "parent": "g_nb12",
+   "title": "Read both groups, stack",
+   "full": "Solis: read both groups and stack them",
+   "where": "cells 2\u20133",
+   "lang": "PySpark",
+   "engine": "PySpark notebook",
+   "lead": "Each list is read with its own separator, then the two DataFrames are stacked by column name into one table.",
+   "cells": [
+    {
+     "label": "cell 2 \u00b7 PySpark",
+     "lang": "PySpark",
+     "code": "so_comma = spark.read.csv(comma_files, header=True, sep=\",\").withColumn(\"source_file\", col(\"_metadata.file_name\"))\nso_semi = spark.read.csv(semi_files, header=True, sep=\";\").withColumn(\"source_file\", col(\"_metadata.file_name\"))\n \nso = so_comma.unionByName(so_semi)\nprint(so.count())"
+    },
+    {
+     "label": "cell 3 \u00b7 PySpark",
+     "lang": "PySpark",
+     "code": "so.write.mode(\"overwrite\").saveAsTable(\"bronze.readings_solis\")"
+    }
+   ],
+   "layer": "bronze"
+  },
+  "run": {
+   "kind": "code",
+   "parent": "g_nb19",
+   "title": "runMultiple in parallel",
+   "full": "Run both loaders in parallel",
+   "where": "cell 1",
+   "lang": "PySpark",
+   "engine": "PySpark notebook \u00b7 orchestration",
+   "lead": "A small runner notebook starts the two readings loaders at the same time on one Spark session.",
+   "cells": [
+    {
+     "label": "cell 1",
+     "lang": "PySpark",
+     "code": "result = notebookutils.notebook.runMultiple([\"nb_11_bronze_fusionsolar\", \"nb_12_bronze_solis\"])\nresult"
+    }
+   ],
+   "layer": "bronze"
+  },
+  "t_devices": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.devices",
+   "rows": "66 rows",
+   "lead": "Reference table written by nb_10 with pandas + deltalake. Every column is text, plus source_file.",
+   "layer": "bronze"
+  },
+  "t_stations": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.stations",
+   "rows": "7 rows",
+   "lead": "Reference table written by nb_10 with pandas + deltalake. Every column is text, plus source_file.",
+   "layer": "bronze"
+  },
+  "t_source": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.source",
+   "rows": "2 rows",
+   "lead": "Reference table written by nb_10 with pandas + deltalake. Every column is text, plus source_file.",
+   "layer": "bronze"
+  },
+  "t_canon": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.inverter_state_canonical",
+   "rows": "3 rows",
+   "lead": "Reference table written by nb_10 with pandas + deltalake. Every column is text, plus source_file.",
+   "layer": "bronze"
+  },
+  "t_map_fs": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.inverter_state_mapping_fusionsolar",
+   "rows": "26 rows",
+   "lead": "Reference table written by nb_10 with pandas + deltalake. Every column is text, plus source_file.",
+   "layer": "bronze"
+  },
+  "t_map_so": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.inverter_state_mapping_solis",
+   "rows": "3 rows",
+   "lead": "Reference table written by nb_10 with pandas + deltalake. Every column is text, plus source_file.",
+   "layer": "bronze"
+  },
+  "t_rfs": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.readings_fusionsolar",
+   "rows": "725,604 rows",
+   "lead": "Every FusionSolar reading as text, with source_file taken from _metadata.file_name.",
+   "layer": "bronze"
+  },
+  "t_rso": {
+   "kind": "data",
+   "parent": "g_bronze",
+   "title": "bronze.readings_solis",
+   "rows": "509,342 rows",
+   "lead": "Every Solis reading as text, comma and semicolon files stacked by column name, with source_file.",
+   "layer": "bronze"
+  },
+  "tz": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Pin the clock to UTC",
+   "full": "Fix the clock first",
+   "where": "cell 1",
+   "lang": "Spark SQL",
+   "engine": "Spark notebook \u00b7 %%sql cell",
+   "lead": "Before any time is parsed, the session time zone is pinned to UTC.",
+   "cells": [
+    {
+     "label": "cell 1",
+     "lang": "Spark SQL",
+     "code": "%%sql\nSET spark.sql.session.timeZone = UTC"
+    }
+   ],
+   "layer": "silver"
+  },
+  "fsclean": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Clean FusionSolar",
+   "full": "Clean FusionSolar into the shared schema",
+   "where": "cell 2",
+   "lang": "PySpark",
+   "engine": "PySpark cell running Spark SQL",
+   "lead": "The SQL lives inside a Python string. spark.sql runs it and createOrReplaceTempView gives the result a name that later SQL cells can use. Every column is renamed, typed and given its unit.",
+   "cells": [
+    {
+     "label": "cell 2",
+     "lang": "PySpark",
+     "code": "spark.sql(\"\"\"\n \nSELECT\n  lower(trim(device_id))                               AS device_hash_id,\n  timestamp_millis(CAST(collect_time AS BIGINT))       AS ts,\n  try_cast(replace(active_power, ',', '.') AS DOUBLE)  AS ac_power_kw,\n  try_cast(replace(dc_power, ',', '.') AS DOUBLE)      AS dc_power_kw,\n  try_cast(replace(efficiency, ',', '.') AS DOUBLE)    AS efficiency_pct,\n  try_cast(replace(day_cap, ',', '.') AS DOUBLE)       AS energy_today_kwh,\n  try_cast(replace(total_cap, ',', '.') AS DOUBLE)     AS energy_total_kwh,\n  try_cast(replace(temperature, ',', '.') AS DOUBLE)   AS temperature_c,\n  inverter_state                                       AS state_code,\n  source_file,\n  'fusionsolar'                                        AS vendor\nFROM bronze.readings_fusionsolar\n\"\"\").createOrReplaceTempView(\"fs_clean\")"
+    }
+   ],
+   "layer": "silver"
+  },
+  "soclean": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Clean Solis",
+   "full": "Clean Solis: two date formats and local time",
+   "where": "cell 3",
+   "lang": "PySpark",
+   "engine": "PySpark cell running Spark SQL",
+   "lead": "The same eleven columns, in the same order, from a table with different names and two date formats.",
+   "cells": [
+    {
+     "label": "cell 3",
+     "lang": "PySpark",
+     "code": "spark.sql(\"\"\"\n \nSELECT\n  lower(trim(inverter_id))                              AS device_hash_id,\n  coalesce(try_to_timestamp(`timestamp`, 'yyyy-MM-dd HH:mm:ss'),\n           try_to_timestamp(`timestamp`, 'dd/MM/yyyy HH:mm:ss')) - INTERVAL 1 HOUR AS ts,\n  try_cast(replace(total_ac_power, ',', '.') AS DOUBLE) AS ac_power_kw,\n  try_cast(replace(dc_power, ',', '.') AS DOUBLE)       AS dc_power_kw,\n  CAST(NULL AS DOUBLE)                                  AS efficiency_pct,\n  try_cast(replace(eToday, ',', '.') AS DOUBLE)         AS energy_today_kwh,\n  try_cast(replace(eTotal, ',', '.') AS DOUBLE)         AS energy_total_kwh,\n  try_cast(replace(temperature, ',', '.') AS DOUBLE)    AS temperature_c,\n  state                                                 AS state_code,\n  source_file,\n  'solis'                                               AS vendor\nFROM bronze.readings_solis\n\"\"\").createOrReplaceTempView(\"so_clean\")"
+    }
+   ],
+   "layer": "silver"
+  },
+  "union": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Stack both vendors",
+   "full": "Stack both vendors and look at the result",
+   "where": "cells 4\u20135",
+   "lang": "Spark SQL",
+   "engine": "Spark notebook \u00b7 %%sql cells",
+   "lead": "Now both vendors have the same shape, so one union makes one dataset. The next cell profiles it before going further.",
+   "cells": [
+    {
+     "label": "cell 4 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nCREATE OR REPLACE TEMP VIEW readings_clean AS\nSELECT * FROM fs_clean\nUNION ALL\nSELECT * FROM so_clean"
+    },
+    {
+     "label": "cell 5 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nSELECT vendor, COUNT(*) AS rows, COUNT(ts) AS with_time, MIN(ts) AS first, MAX(ts) AS last\nFROM readings_clean\nGROUP BY vendor"
+    }
+   ],
+   "layer": "silver"
+  },
+  "dedup": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Deduplicate",
+   "full": "Remove duplicates with ROW_NUMBER",
+   "where": "cells 6\u20137",
+   "lang": "Spark SQL",
+   "engine": "Spark notebook \u00b7 %%sql cells",
+   "lead": "Daily exports overlap, so the same reading appears in two files. A window function numbers the copies and keeps number 1.",
+   "cells": [
+    {
+     "label": "cell 6 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nCREATE OR REPLACE TEMP VIEW readings_dedup AS\nSELECT * FROM (\n  SELECT *,\n         ROW_NUMBER() OVER (PARTITION BY vendor, device_hash_id, ts\n                            ORDER BY source_file DESC) AS rn\n  FROM readings_clean\n)\nWHERE rn = 1"
+    },
+    {
+     "label": "cell 7 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nSELECT vendor, COUNT(*) AS rows\nFROM readings_dedup\nGROUP BY vendor"
+    }
+   ],
+   "layer": "silver"
+  },
+  "lookups": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Two lookup views",
+   "full": "Build two lookup tables from bronze",
+   "where": "cell 8",
+   "lang": "PySpark",
+   "engine": "PySpark cell running Spark SQL",
+   "lead": "The reference data comes in as two small views, shaped exactly for the joins in the next cell.",
+   "cells": [
+    {
+     "label": "cell 8",
+     "lang": "PySpark",
+     "code": "spark.sql(\"\"\"\nSELECT 'fusionsolar' AS vendor, state_id, canonical_state_id FROM bronze.inverter_state_mapping_fusionsolar\nUNION ALL\nSELECT 'solis' AS vendor, state_id, canonical_state_id FROM bronze.inverter_state_mapping_solis\n\"\"\").createOrReplaceTempView(\"states\")\n \nspark.sql(\"\"\"\nSELECT device_hash_id, try_cast(max_power AS DOUBLE) AS max_power_kw\nFROM bronze.devices\n\"\"\").createOrReplaceTempView(\"device_size\")"
+    }
+   ],
+   "layer": "silver"
+  },
+  "flags": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Join and raise 6 flags",
+   "full": "Join the reference and raise the flags",
+   "where": "cell 9",
+   "lang": "Spark SQL",
+   "engine": "Spark notebook \u00b7 %%sql cell",
+   "lead": "The heart of silver. Every reading meets its device and its state mapping, and six true-or-false columns record what is wrong with it.",
+   "cells": [
+    {
+     "label": "cell 9",
+     "lang": "Spark SQL",
+     "code": "%%sql\nCREATE OR REPLACE TEMP VIEW readings_flagged AS\nSELECT\n  r.device_hash_id, r.ts, r.ac_power_kw, r.dc_power_kw, r.efficiency_pct,\n  r.energy_today_kwh, r.energy_total_kwh, r.temperature_c, r.state_code,\n  r.source_file, r.vendor,\n  d.device_hash_id IS NULL                                   AS unknown_device,\n  coalesce(r.temperature_c > 100, false)                     AS bad_temperature,\n  coalesce(r.energy_total_kwh = 0, false)                    AS bad_counter,\n  s.state_id IS NULL                                         AS unknown_state,\n  coalesce(r.ac_power_kw > d.max_power_kw * 2, false)        AS too_much_power,\n  coalesce(r.energy_today_kwh > d.max_power_kw * 24, false)  AS bad_energy_today,\n  s.canonical_state_id,\n  CASE s.canonical_state_id WHEN '1' THEN 'ON' WHEN '2' THEN 'OFF' WHEN '3' THEN 'ERROR' END AS state\nFROM readings_dedup r\nLEFT JOIN device_size d ON r.device_hash_id = d.device_hash_id\nLEFT JOIN states s      ON r.vendor = s.vendor AND r.state_code = s.state_id"
+    }
+   ],
+   "layer": "silver"
+  },
+  "write": {
+   "kind": "code",
+   "parent": "g_nb20",
+   "title": "Count flags, write silver",
+   "full": "Count the flags, write silver, check the states",
+   "where": "cells 10\u201312",
+   "lang": "Spark SQL",
+   "engine": "Spark SQL + PySpark",
+   "lead": "Three short cells: profile the flags, write the table, and check the state translation on the written table.",
+   "cells": [
+    {
+     "label": "cell 10 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nSELECT vendor, COUNT(*) AS rows,\n  SUM(CAST(unknown_device AS INT))   AS unknown_device,\n  SUM(CAST(bad_temperature AS INT))  AS bad_temperature,\n  SUM(CAST(bad_counter AS INT))      AS bad_counter,\n  SUM(CAST(unknown_state AS INT))    AS unknown_state,\n  SUM(CAST(too_much_power AS INT))   AS too_much_power,\n  SUM(CAST(bad_energy_today AS INT)) AS bad_energy_today\nFROM readings_flagged\nGROUP BY vendor"
+    },
+    {
+     "label": "cell 11 \u00b7 PySpark",
+     "lang": "PySpark",
+     "code": "spark.table(\"readings_flagged\").write.mode(\"overwrite\").saveAsTable(\"silver.readings\")"
+    },
+    {
+     "label": "cell 12 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nSELECT vendor, state, COUNT(*) AS n\nFROM silver.readings\nGROUP BY vendor, state\nORDER BY vendor, state"
+    }
+   ],
+   "layer": "silver"
+  },
+  "mlv": {
+   "kind": "code",
+   "parent": "g_nb21",
+   "title": "Materialized lake view",
+   "full": "A view that enforces the rules",
+   "where": "cells 1\u20132",
+   "lang": "Spark SQL",
+   "engine": "Spark notebook \u00b7 materialized lake view",
+   "lead": "The six rules are declared once as constraints. Fabric materializes the view as a Delta table and drops every row that breaks a rule.",
+   "cells": [
+    {
+     "label": "cell 1 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nCREATE MATERIALIZED LAKE VIEW IF NOT EXISTS silver.readings_checked\n(\n  CONSTRAINT known_device   CHECK (unknown_device = false)   ON MISMATCH DROP,\n  CONSTRAINT sane_temp      CHECK (bad_temperature = false)  ON MISMATCH DROP,\n  CONSTRAINT counter_not_0  CHECK (bad_counter = false)      ON MISMATCH DROP,\n  CONSTRAINT known_state    CHECK (unknown_state = false)    ON MISMATCH DROP,\n  CONSTRAINT sane_power     CHECK (too_much_power = false)   ON MISMATCH DROP,\n  CONSTRAINT sane_energy    CHECK (bad_energy_today = false) ON MISMATCH DROP\n)\nAS SELECT * FROM silver.readings"
+    },
+    {
+     "label": "cell 2 \u00b7 Spark SQL",
+     "lang": "Spark SQL",
+     "code": "%%sql\nSELECT COUNT(*) FROM silver.readings_checked"
+    }
+   ],
+   "layer": "silver"
+  },
+  "t_silver": {
+   "kind": "data",
+   "parent": "g_silver",
+   "title": "silver.readings",
+   "rows": "1,180,215 rows",
+   "lead": "One typed table for both vendors: UTC timestamps, decimals, one row per vendor + inverter + time, six quality flags and the shared ON / OFF / ERROR state.",
+   "layer": "silver"
+  },
+  "t_checked": {
+   "kind": "data",
+   "parent": "g_silver",
+   "title": "silver.readings_checked",
+   "rows": "1,177,533 rows",
+   "lead": "Only the rows that pass all six CHECK constraints. Fabric keeps it up to date. Gold does not read it: gold reads silver.readings and folds the six flags into one is_valid bit, so the report can show valid and invalid readings side by side.",
+   "layer": "silver"
+  },
+  "proc": {
+   "kind": "code",
+   "parent": "g_proc",
+   "title": "Procedure frame + dim_state",
+   "full": "A procedure that rebuilds gold",
+   "where": "frame + dim_state",
+   "lang": "T-SQL",
+   "engine": "Fabric Warehouse \u00b7 T-SQL",
+   "lead": "Gold is built in the warehouse, because the lakehouse SQL endpoint is read-only. One stored procedure drops and recreates all six tables, so one command rebuilds everything.",
+   "cells": [
+    {
+     "label": "procedure \u00b7 T-SQL",
+     "lang": "T-SQL",
+     "code": "CREATE PROCEDURE gold.usp_load\nAS\nBEGIN\n    DROP TABLE IF EXISTS gold.dim_state;\n    CREATE TABLE gold.dim_state AS\n    SELECT canonical_state_id, description,\n           CASE canonical_state_id WHEN '1' THEN 'ON' WHEN '2' THEN 'OFF' WHEN '3' THEN 'ERROR' END AS state\n    FROM lh_solar.bronze.inverter_state_canonical;\n \n    -- \u2026 five more tables, next lessons \u2026\nEND;"
+    },
+    {
+     "label": "run it \u00b7 T-SQL",
+     "lang": "T-SQL",
+     "code": "EXEC gold.usp_load;"
+    },
+    {
+     "label": "the whole procedure \u00b7 T-SQL",
+     "lang": "T-SQL",
+     "code": "CREATE PROCEDURE gold.usp_load\nAS\nBEGIN\n    DROP TABLE IF EXISTS gold.dim_state;\n    CREATE TABLE gold.dim_state AS\n    SELECT canonical_state_id, description,\n           CASE canonical_state_id WHEN '1' THEN 'ON' WHEN '2' THEN 'OFF' WHEN '3' THEN 'ERROR' END AS state\n    FROM lh_solar.bronze.inverter_state_canonical;\n\n    DROP TABLE IF EXISTS gold.dim_station;\n    CREATE TABLE gold.dim_station AS\n    SELECT st.station_hash_id, st.name,\n           TRY_CAST(NULLIF(st.location_latitude, '') AS float) AS latitude,\n           TRY_CAST(NULLIF(st.plant_age_years, '') AS float)   AS plant_age_years,\n           LOWER(src.name)                                     AS vendor\n    FROM lh_solar.bronze.stations st\n    JOIN lh_solar.bronze.source src ON st.source = src.id;\n\n    DROP TABLE IF EXISTS gold.dim_device;\n    CREATE TABLE gold.dim_device AS\n    SELECT d.device_hash_id, d.station_hash_id, d.name, d.device_model,\n           TRY_CAST(NULLIF(d.max_power, '') AS float) AS max_power_kw,\n           LOWER(src.name)                            AS vendor\n    FROM lh_solar.bronze.devices d\n    JOIN lh_solar.bronze.source src ON d.source = src.id;\n\n    DROP TABLE IF EXISTS gold.dim_date;\n    CREATE TABLE gold.dim_date AS\n    SELECT\n      d.[date],\n      YEAR(d.[date]) * 10000 + MONTH(d.[date]) * 100 + DAY(d.[date])  AS date_key,\n      YEAR(d.[date])                                                  AS [year],\n      MONTH(d.[date])                                                 AS [month],\n      CAST(DATENAME(month, d.[date]) AS varchar(10))                  AS month_name,\n      CAST(DATENAME(weekday, d.[date]) AS varchar(10))                AS weekday,\n      CAST(CASE WHEN DATENAME(weekday, d.[date]) IN ('Saturday', 'Sunday')\n                THEN 1 ELSE 0 END AS bit)                             AS is_weekend\n    FROM (\n      SELECT DATEADD(day, a.n + 10 * b.n + 100 * c.n, r.first_day) AS [date], r.last_day\n      FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS a(n)\n      CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS b(n)\n      CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS c(n)\n      CROSS JOIN (SELECT MIN(CAST(ts AS date)) AS first_day,\n                         MAX(CAST(ts AS date)) AS last_day\n                  FROM lh_solar.silver.readings) AS r\n    ) AS d\n    WHERE d.[date] <= d.last_day;\n\n    DROP TABLE IF EXISTS gold.fact_readings;\n    CREATE TABLE gold.fact_readings AS\n    SELECT\n      YEAR(r.ts) * 10000 + MONTH(r.ts) * 100 + DAY(r.ts)  AS date_key,\n      r.device_hash_id, d.station_hash_id, r.canonical_state_id, r.ts,\n      r.ac_power_kw, r.dc_power_kw, r.efficiency_pct,\n      r.energy_today_kwh, r.energy_total_kwh, r.temperature_c,\n      CAST(CASE WHEN r.unknown_device = 0 AND r.bad_temperature = 0 AND r.bad_counter = 0\n                 AND r.unknown_state = 0 AND r.too_much_power = 0 AND r.bad_energy_today = 0\n                THEN 1 ELSE 0 END AS bit)                 AS is_valid,\n      r.source_file\n    FROM lh_solar.silver.readings AS r\n    LEFT JOIN gold.dim_device AS d ON r.device_hash_id = d.device_hash_id;\n\n    DROP TABLE IF EXISTS gold.fact_daily_energy;\n    CREATE TABLE gold.fact_daily_energy AS\n    SELECT date_key, station_hash_id, device_hash_id,\n           MAX(energy_today_kwh) AS energy_kwh\n    FROM gold.fact_readings\n    WHERE is_valid = 1\n    GROUP BY date_key, station_hash_id, device_hash_id;\nEND;"
+    }
+   ],
+   "layer": "gold"
+  },
+  "dims": {
+   "kind": "code",
+   "parent": "g_proc",
+   "title": "dim_station, dim_device",
+   "full": "dim_station and dim_device",
+   "where": "2 statements",
+   "lang": "T-SQL",
+   "engine": "Fabric Warehouse \u00b7 T-SQL",
+   "lead": "Each dimension joins its bronze table to source to turn the vendor id into a name, and converts the text columns into numbers.",
+   "cells": [
+    {
+     "label": "2 statements",
+     "lang": "T-SQL",
+     "code": "DROP TABLE IF EXISTS gold.dim_station;\nCREATE TABLE gold.dim_station AS\nSELECT st.station_hash_id, st.name,\n       TRY_CAST(NULLIF(st.location_latitude, '') AS float) AS latitude,\n       TRY_CAST(NULLIF(st.plant_age_years, '') AS float)   AS plant_age_years,\n       LOWER(src.name)                                     AS vendor\nFROM lh_solar.bronze.stations st\nJOIN lh_solar.bronze.source src ON st.source = src.id;\n \nDROP TABLE IF EXISTS gold.dim_device;\nCREATE TABLE gold.dim_device AS\nSELECT d.device_hash_id, d.station_hash_id, d.name, d.device_model,\n       TRY_CAST(NULLIF(d.max_power, '') AS float) AS max_power_kw,\n       LOWER(src.name)                            AS vendor\nFROM lh_solar.bronze.devices d\nJOIN lh_solar.bronze.source src ON d.source = src.id;"
+    }
+   ],
+   "layer": "gold"
+  },
+  "date": {
+   "kind": "code",
+   "parent": "g_proc",
+   "title": "dim_date from digits",
+   "full": "dim_date from three lists of digits",
+   "where": "1 statement",
+   "lang": "T-SQL",
+   "engine": "Fabric Warehouse \u00b7 T-SQL",
+   "lead": "A calendar table without a calendar file: generate the numbers 0 to 999, add them to the first day, and keep the days up to the last reading.",
+   "cells": [
+    {
+     "label": "1 statement",
+     "lang": "T-SQL",
+     "code": "DROP TABLE IF EXISTS gold.dim_date;\nCREATE TABLE gold.dim_date AS\nSELECT\n  d.[date],\n  YEAR(d.[date]) * 10000 + MONTH(d.[date]) * 100 + DAY(d.[date])  AS date_key,\n  YEAR(d.[date])                                                  AS [year],\n  MONTH(d.[date])                                                 AS [month],\n  CAST(DATENAME(month, d.[date]) AS varchar(10))                  AS month_name,\n  CAST(DATENAME(weekday, d.[date]) AS varchar(10))                AS weekday,\n  CAST(CASE WHEN DATENAME(weekday, d.[date]) IN ('Saturday', 'Sunday')\n            THEN 1 ELSE 0 END AS bit)                             AS is_weekend\nFROM (\n  SELECT DATEADD(day, a.n + 10 * b.n + 100 * c.n, r.first_day) AS [date], r.last_day\n  FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS a(n)\n  CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS b(n)\n  CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS c(n)\n  CROSS JOIN (SELECT MIN(CAST(ts AS date)) AS first_day,\n                     MAX(CAST(ts AS date)) AS last_day\n              FROM lh_solar.silver.readings) AS r\n) AS d\nWHERE d.[date] <= d.last_day;"
+    }
+   ],
+   "layer": "gold"
+  },
+  "facts": {
+   "kind": "code",
+   "parent": "g_proc",
+   "title": "The two fact tables",
+   "full": "The two fact tables",
+   "where": "2 statements",
+   "lang": "T-SQL",
+   "engine": "Fabric Warehouse \u00b7 T-SQL",
+   "lead": "fact_readings keeps every reading with its plant and one validity bit. fact_daily_energy is built from it, one row per inverter and day.",
+   "cells": [
+    {
+     "label": "2 statements",
+     "lang": "T-SQL",
+     "code": "DROP TABLE IF EXISTS gold.fact_readings;\nCREATE TABLE gold.fact_readings AS\nSELECT\n  YEAR(r.ts) * 10000 + MONTH(r.ts) * 100 + DAY(r.ts)  AS date_key,\n  r.device_hash_id, d.station_hash_id, r.canonical_state_id, r.ts,\n  r.ac_power_kw, r.dc_power_kw, r.efficiency_pct,\n  r.energy_today_kwh, r.energy_total_kwh, r.temperature_c,\n  CAST(CASE WHEN r.unknown_device = 0 AND r.bad_temperature = 0 AND r.bad_counter = 0\n             AND r.unknown_state = 0 AND r.too_much_power = 0 AND r.bad_energy_today = 0\n            THEN 1 ELSE 0 END AS bit)                 AS is_valid,\n  r.source_file\nFROM lh_solar.silver.readings AS r\nLEFT JOIN gold.dim_device AS d ON r.device_hash_id = d.device_hash_id;\n \nDROP TABLE IF EXISTS gold.fact_daily_energy;\nCREATE TABLE gold.fact_daily_energy AS\nSELECT date_key, station_hash_id, device_hash_id,\n       MAX(energy_today_kwh) AS energy_kwh\nFROM gold.fact_readings\nWHERE is_valid = 1\nGROUP BY date_key, station_hash_id, device_hash_id;"
+    }
+   ],
+   "layer": "gold"
+  },
+  "dim_state": {
+   "kind": "data",
+   "parent": "g_gold",
+   "title": "gold.dim_state",
+   "rows": "3 rows",
+   "lead": "One canonical state: ON, OFF, ERROR.",
+   "layer": "gold"
+  },
+  "dim_station": {
+   "kind": "data",
+   "parent": "g_gold",
+   "title": "gold.dim_station",
+   "rows": "7 rows",
+   "lead": "One plant, with its vendor, latitude and age.",
+   "layer": "gold"
+  },
+  "dim_device": {
+   "kind": "data",
+   "parent": "g_gold",
+   "title": "gold.dim_device",
+   "rows": "66 rows",
+   "lead": "One inverter, with its plant, model and rated power in kW.",
+   "layer": "gold"
+  },
+  "dim_date": {
+   "kind": "data",
+   "parent": "g_gold",
+   "title": "gold.dim_date",
+   "rows": "340 rows",
+   "lead": "One day from 27 Jun 2024 to 1 Jun 2025. date_key is yyyymmdd.",
+   "layer": "gold"
+  },
+  "fact_readings": {
+   "kind": "data",
+   "parent": "g_gold",
+   "title": "gold.fact_readings",
+   "rows": "1,180,215 rows",
+   "lead": "One 5-minute reading of one inverter, with its plant, state and an is_valid bit.",
+   "layer": "gold"
+  },
+  "fact_daily_energy": {
+   "kind": "data",
+   "parent": "g_gold",
+   "title": "gold.fact_daily_energy",
+   "rows": "8,248 rows",
+   "lead": "One inverter on one day: MAX(energy_today_kwh) from valid readings only.",
+   "layer": "gold"
+  },
+  "dax1": {
+   "kind": "code",
+   "parent": "g_sm",
+   "title": "Energy, Readings, Days",
+   "full": "Counting measures and filter context",
+   "where": "3 measures",
+   "lang": "DAX",
+   "engine": "Semantic model \u00b7 DAX",
+   "lead": "A measure is a formula stored in the model and calculated at query time, for whatever the visual is showing. The same measure gives a different number per plant, per month, per vendor.",
+   "cells": [
+    {
+     "label": "measure \u00b7 DAX",
+     "lang": "DAX",
+     "code": "Energy (kWh) = SUM ( fact_daily_energy[energy_kwh] )"
+    },
+    {
+     "label": "measure \u00b7 DAX",
+     "lang": "DAX",
+     "code": "Readings = COUNTROWS ( fact_readings )"
+    },
+    {
+     "label": "measure \u00b7 DAX",
+     "lang": "DAX",
+     "code": "Days with data = DISTINCTCOUNT ( fact_daily_energy[date_key] )"
+    }
+   ],
+   "layer": "serve"
+  },
+  "dax2": {
+   "kind": "code",
+   "parent": "g_sm",
+   "title": "Valid %",
+   "full": "Valid %: DIVIDE and CALCULATE",
+   "where": "1 measure",
+   "lang": "DAX",
+   "engine": "Semantic model \u00b7 DAX",
+   "lead": "The share of valid readings: valid rows divided by all rows, in the current filter context.",
+   "cells": [
+    {
+     "label": "1 measure",
+     "lang": "DAX",
+     "code": "Valid % =\nDIVIDE (\n    CALCULATE ( COUNTROWS ( fact_readings ), fact_readings[is_valid] = TRUE () ),\n    COUNTROWS ( fact_readings )\n)"
+    }
+   ],
+   "layer": "serve"
+  },
+  "dax3": {
+   "kind": "code",
+   "parent": "g_sm",
+   "title": "Installed kW, Yield",
+   "full": "Installed kW and yield",
+   "where": "2 measures",
+   "lang": "DAX",
+   "engine": "Semantic model \u00b7 DAX",
+   "lead": "The trickiest measure. A plant filter flows from dim_station to the facts, but it never reaches dim_device, because dim_device is on the other side of the fact table.",
+   "cells": [
+    {
+     "label": "measure \u00b7 DAX",
+     "lang": "DAX",
+     "code": "Installed kW = CALCULATE ( SUM ( dim_device[max_power_kw] ), fact_daily_energy )"
+    },
+    {
+     "label": "measure \u00b7 DAX",
+     "lang": "DAX",
+     "code": "Yield (kWh/kW/day) = DIVIDE ( [Energy (kWh)], [Installed kW] * [Days with data] )"
+    }
+   ],
+   "layer": "serve"
+  },
+  "rpt": {
+   "kind": "data",
+   "parent": null,
+   "title": "rpt_solar",
+   "rows": "Power BI report",
+   "lead": "Three pages: Energy (cards, daily energy, energy per plant, vendor slicer), Inverter health (state donut) and Monthly heatmap (plant \u00d7 month matrix, plus installed power vs yield scatter).",
+   "layer": "serve"
+  }
+ },
+ "edges": [
+  {
+   "source": "ingest",
+   "target": "raw",
+   "label": "download",
+   "kind": "data"
+  },
+  {
+   "source": "raw",
+   "target": "fault",
+   "label": "2 vendor files",
+   "kind": "data"
+  },
+  {
+   "source": "fault",
+   "target": "land_fs",
+   "label": "daily CSVs",
+   "kind": "data"
+  },
+  {
+   "source": "fault",
+   "target": "land_so",
+   "label": "daily CSVs",
+   "kind": "data"
+  },
+  {
+   "source": "raw",
+   "target": "land_ref",
+   "label": "upload",
+   "kind": "data"
+  },
+  {
+   "source": "land_ref",
+   "target": "ref2",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "ref1",
+   "target": "ref2",
+   "label": "token, paths",
+   "kind": "order"
+  },
+  {
+   "source": "ref2",
+   "target": "t_devices",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "ref2",
+   "target": "t_stations",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "ref2",
+   "target": "t_source",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "ref2",
+   "target": "t_canon",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "ref2",
+   "target": "t_map_fs",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "ref2",
+   "target": "t_map_so",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "land_fs",
+   "target": "fs",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "fs",
+   "target": "t_rfs",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "land_so",
+   "target": "solis1",
+   "label": "first lines",
+   "kind": "data"
+  },
+  {
+   "source": "solis1",
+   "target": "solis2",
+   "label": "2 file lists",
+   "kind": "data"
+  },
+  {
+   "source": "land_so",
+   "target": "solis2",
+   "label": "CSV files",
+   "kind": "data"
+  },
+  {
+   "source": "solis2",
+   "target": "t_rso",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "run",
+   "target": "g_nb11",
+   "label": "runs",
+   "kind": "order"
+  },
+  {
+   "source": "run",
+   "target": "g_nb12",
+   "label": "runs",
+   "kind": "order"
+  },
+  {
+   "source": "setup",
+   "target": "g_nb10",
+   "label": "run first",
+   "kind": "order"
+  },
+  {
+   "source": "setup",
+   "target": "g_nb19",
+   "label": "run first",
+   "kind": "order"
+  },
+  {
+   "source": "tz",
+   "target": "fsclean",
+   "label": "UTC",
+   "kind": "order"
+  },
+  {
+   "source": "tz",
+   "target": "soclean",
+   "label": "UTC",
+   "kind": "order"
+  },
+  {
+   "source": "t_rfs",
+   "target": "fsclean",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_rso",
+   "target": "soclean",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "fsclean",
+   "target": "union",
+   "label": "fs_clean",
+   "kind": "data"
+  },
+  {
+   "source": "soclean",
+   "target": "union",
+   "label": "so_clean",
+   "kind": "data"
+  },
+  {
+   "source": "union",
+   "target": "dedup",
+   "label": "readings_clean",
+   "kind": "data"
+  },
+  {
+   "source": "dedup",
+   "target": "flags",
+   "label": "readings_dedup",
+   "kind": "data"
+  },
+  {
+   "source": "t_map_fs",
+   "target": "lookups",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_map_so",
+   "target": "lookups",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_devices",
+   "target": "lookups",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "lookups",
+   "target": "flags",
+   "label": "states, device_size",
+   "kind": "data"
+  },
+  {
+   "source": "flags",
+   "target": "write",
+   "label": "readings_flagged",
+   "kind": "data"
+  },
+  {
+   "source": "write",
+   "target": "t_silver",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_silver",
+   "target": "mlv",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "mlv",
+   "target": "t_checked",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_canon",
+   "target": "proc",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "proc",
+   "target": "dim_state",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_stations",
+   "target": "dims",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_source",
+   "target": "dims",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_devices",
+   "target": "dims",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "dims",
+   "target": "dim_station",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "dims",
+   "target": "dim_device",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_silver",
+   "target": "date",
+   "label": "first / last day",
+   "kind": "data"
+  },
+  {
+   "source": "date",
+   "target": "dim_date",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "t_silver",
+   "target": "facts",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "dim_device",
+   "target": "facts",
+   "label": "station of each inverter",
+   "kind": "data"
+  },
+  {
+   "source": "facts",
+   "target": "fact_readings",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "facts",
+   "target": "fact_daily_energy",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "fact_daily_energy",
+   "target": "dax1",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "fact_readings",
+   "target": "dax1",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "fact_readings",
+   "target": "dax2",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "dim_device",
+   "target": "dax3",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "fact_daily_energy",
+   "target": "dax3",
+   "label": "",
+   "kind": "data"
+  },
+  {
+   "source": "dax1",
+   "target": "dax3",
+   "label": "[Energy], [Days with data]",
+   "kind": "order"
+  },
+  {
+   "source": "dim_date",
+   "target": "g_sm",
+   "label": "relationships",
+   "kind": "data"
+  },
+  {
+   "source": "dim_station",
+   "target": "g_sm",
+   "label": "relationships",
+   "kind": "data"
+  },
+  {
+   "source": "dim_state",
+   "target": "g_sm",
+   "label": "relationships",
+   "kind": "data"
+  },
+  {
+   "source": "g_sm",
+   "target": "rpt",
+   "label": "Direct Lake",
+   "kind": "data"
+  }
+ ]
+}</script>
+<script id="layout" type="application/json">{"w":8247,"h":736,"pos":{"L_source":{"x":12,"y":237,"w":1004,"h":203,"depth":0},"g_local":{"x":34,"y":287,"w":955,"h":131,"depth":1},"ingest":{"x":50,"y":333.6666666666667,"w":218,"h":60,"depth":2},"raw":{"x":368,"y":338.6666666666667,"w":170,"h":50,"depth":2},"fault":{"x":676,"y":342,"w":297,"h":60,"depth":2},"L_landing":{"x":1211,"y":173,"w":256,"h":322,"depth":0},"g_landing":{"x":1238,"y":223,"w":202,"h":250,"depth":1},"land_ref":{"x":1254,"y":267,"w":170,"h":50,"depth":2},"land_fs":{"x":1254,"y":337,"w":170,"h":50,"depth":2},"land_so":{"x":1254,"y":407,"w":170,"h":50,"depth":2},"L_bronze":{"x":1668,"y":12,"w":1859,"h":672,"depth":0},"g_nb00":{"x":1690,"y":192.42857142857144,"w":262,"h":120,"depth":1},"setup":{"x":1706,"y":236.42857142857144,"w":230,"h":60,"depth":2},"g_nb10":{"x":2413,"y":68.42857142857144,"w":630,"h":140,"depth":1},"ref1":{"x":2429,"y":112.42857142857144,"w":210,"h":60,"depth":2},"ref2":{"x":2765,"y":122.42857142857144,"w":222,"h":60,"depth":2},"g_nb11":{"x":2542.333333333333,"y":288.42857142857144,"w":242,"h":120,"depth":1},"fs":{"x":2558.333333333333,"y":332.42857142857144,"w":210,"h":60,"depth":2},"g_nb12":{"x":2420,"y":428.42857142857144,"w":602,"h":131,"depth":1},"solis1":{"x":2436,"y":472.42857142857144,"w":222,"h":60,"depth":2},"solis2":{"x":2784,"y":482.42857142857144,"w":222,"h":60,"depth":2},"g_nb19":{"x":2064,"y":232.42857142857144,"w":254,"h":120,"depth":1},"run":{"x":2080,"y":276.42857142857144,"w":222,"h":60,"depth":2},"g_bronze":{"x":3133,"y":62,"w":367,"h":600,"depth":1},"t_devices":{"x":3259,"y":246,"w":170,"h":50,"depth":2},"t_stations":{"x":3231.5,"y":106,"w":170,"h":50,"depth":2},"t_source":{"x":3231.5,"y":176,"w":170,"h":50,"depth":2},"t_canon":{"x":3185.5,"y":456,"w":262,"h":50,"depth":2},"t_map_fs":{"x":3149,"y":316,"w":335,"h":50,"depth":2},"t_map_so":{"x":3170.5,"y":386,"w":292,"h":50,"depth":2},"t_rfs":{"x":3200,"y":526,"w":233,"h":50,"depth":2},"t_rso":{"x":3222,"y":596,"w":189,"h":50,"depth":2},"L_silver":{"x":3611,"y":231,"w":2312,"h":474,"depth":0},"g_nb20":{"x":3658,"y":281,"w":1952,"h":252,"depth":1},"tz":{"x":3674,"y":457,"w":210,"h":60,"depth":2},"fsclean":{"x":3953,"y":377,"w":210,"h":60,"depth":2},"soclean":{"x":3953,"y":457,"w":210,"h":60,"depth":2},"union":{"x":4263,"y":447,"w":210,"h":60,"depth":2},"dedup":{"x":4611,"y":447,"w":210,"h":60,"depth":2},"lookups":{"x":4611,"y":325,"w":210,"h":60,"depth":2},"flags":{"x":4991,"y":437,"w":214,"h":60,"depth":2},"write":{"x":5356,"y":437,"w":238,"h":60,"depth":2},"g_silver":{"x":5640,"y":398,"w":236,"h":180,"depth":1},"t_silver":{"x":5681.5,"y":442,"w":170,"h":50,"depth":2},"t_checked":{"x":5656,"y":512,"w":204,"h":50,"depth":2},"g_nb21":{"x":5364,"y":553,"w":246,"h":120,"depth":1},"mlv":{"x":5380,"y":597,"w":214,"h":60,"depth":2},"L_gold":{"x":6164,"y":149,"w":849,"h":571,"depth":0},"g_proc":{"x":6211,"y":303,"w":315,"h":360,"depth":1},"proc":{"x":6257,"y":587,"w":253,"h":60,"depth":2},"dims":{"x":6269.4,"y":347,"w":222,"h":60,"depth":2},"date":{"x":6278.5,"y":507,"w":210,"h":60,"depth":2},"facts":{"x":6278.5,"y":427,"w":210,"h":60,"depth":2},"g_gold":{"x":6737,"y":238,"w":229,"h":460,"depth":1},"dim_state":{"x":6766.5,"y":632,"w":170,"h":50,"depth":2},"dim_station":{"x":6766.5,"y":352,"w":170,"h":50,"depth":2},"dim_device":{"x":6771,"y":282,"w":170,"h":50,"depth":2},"dim_date":{"x":6766.5,"y":562,"w":170,"h":50,"depth":2},"fact_readings":{"x":6771,"y":422,"w":170,"h":50,"depth":2},"fact_daily_energy":{"x":6753,"y":492,"w":197,"h":50,"depth":2},"L_serve":{"x":7227,"y":273,"w":1008,"h":313,"depth":0},"g_sm":{"x":7254,"y":323,"w":670,"h":241,"depth":1},"dax1":{"x":7270,"y":458,"w":214,"h":60,"depth":2},"dax2":{"x":7270,"y":378,"w":210,"h":60,"depth":2},"dax3":{"x":7698,"y":458,"w":210,"h":60,"depth":2},"rpt":{"x":8043,"y":342,"w":170,"h":50,"depth":1}},"edges":[{"id":"e0","sections":[{"startPoint":{"x":268,"y":363.66666666666663},"endPoint":{"x":368,"y":363.66666666666663},"bendPoints":[]}],"labels":[{"x":288,"y":366.66666666666663,"w":60,"h":16,"text":"download"}]},{"id":"e1","sections":[{"startPoint":{"x":538,"y":372},"endPoint":{"x":676,"y":372},"bendPoints":[]}],"labels":[{"x":558,"y":375,"w":98,"h":16,"text":"2 vendor files"}]},{"id":"e2","sections":[{"startPoint":{"x":973,"y":362},"endPoint":{"x":1254,"y":362.00000000000006},"bendPoints":[]}],"labels":[{"x":1077,"y":365,"w":73,"h":16,"text":"daily CSVs"}]},{"id":"e3","sections":[{"startPoint":{"x":973,"y":382},"endPoint":{"x":1254,"y":432.00000000000006},"bendPoints":[{"x":1043,"y":382.00000000000006},{"x":1043,"y":432.00000000000006}]}],"labels":[{"x":1077,"y":435,"w":73,"h":16,"text":"daily CSVs"}]},{"id":"e4","sections":[{"startPoint":{"x":538,"y":355.33333333333337},"endPoint":{"x":1254,"y":292.00000000000006},"bendPoints":[{"x":548,"y":355.33333333333337},{"x":548,"y":331},{"x":1043,"y":331.00000000000006},{"x":1043,"y":292.00000000000006}]}],"labels":[{"x":1089.5,"y":295,"w":48,"h":16,"text":"upload"}]},{"id":"e5","sections":[{"startPoint":{"x":1424,"y":292},"endPoint":{"x":2765,"y":162.42857142857144},"bendPoints":[{"x":1494,"y":292},{"x":1494,"y":181},{"x":1663,"y":181.42857142857144},{"x":2388,"y":181.42857142857144},{"x":2388,"y":182.42857142857144},{"x":2755,"y":182.42857142857144},{"x":2755,"y":162.42857142857144}]}],"labels":[]},{"id":"e6","sections":[{"startPoint":{"x":2639,"y":142.42857142857144},"endPoint":{"x":2765,"y":142.42857142857144},"bendPoints":[]}],"labels":[{"x":2659,"y":123.42857142857144,"w":86,"h":16,"text":"token, paths"}]},{"id":"e7","sections":[{"startPoint":{"x":2987,"y":148.14285714285717},"endPoint":{"x":3259,"y":271},"bendPoints":[{"x":2997,"y":148.14285714285717},{"x":2997,"y":151},{"x":3108,"y":151},{"x":3108,"y":271}]}],"labels":[]},{"id":"e8","sections":[{"startPoint":{"x":2987,"y":131},"endPoint":{"x":3231.5,"y":131},"bendPoints":[]}],"labels":[]},{"id":"e9","sections":[{"startPoint":{"x":2987,"y":139.57142857142858},"endPoint":{"x":3231.5,"y":201},"bendPoints":[{"x":2997,"y":139.57142857142858},{"x":2997,"y":141},{"x":3118,"y":141},{"x":3118,"y":201}]}],"labels":[]},{"id":"e10","sections":[{"startPoint":{"x":2987,"y":173.85714285714286},"endPoint":{"x":3185.5,"y":481},"bendPoints":[{"x":2997,"y":173.85714285714286},{"x":2997,"y":181},{"x":3078,"y":181},{"x":3078,"y":481}]}],"labels":[]},{"id":"e11","sections":[{"startPoint":{"x":2987,"y":156.71428571428572},"endPoint":{"x":3149,"y":341},"bendPoints":[{"x":3017,"y":156.71428571428572},{"x":3017,"y":161},{"x":3098,"y":161},{"x":3098,"y":341}]}],"labels":[]},{"id":"e12","sections":[{"startPoint":{"x":2987,"y":165.2857142857143},"endPoint":{"x":3170.5,"y":411},"bendPoints":[{"x":3007,"y":165.2857142857143},{"x":3007,"y":171},{"x":3088,"y":171},{"x":3088,"y":411}]}],"labels":[]},{"id":"e13","sections":[{"startPoint":{"x":1424,"y":362},"endPoint":{"x":2558.333333333333,"y":362.42857142857144},"bendPoints":[{"x":1663,"y":362.42857142857144}]}],"labels":[]},{"id":"e14","sections":[{"startPoint":{"x":2768.333333333333,"y":362.42857142857144},"endPoint":{"x":3200,"y":551},"bendPoints":[{"x":3068,"y":362.42857142857144},{"x":3068,"y":551}]}],"labels":[]},{"id":"e15","sections":[{"startPoint":{"x":1424,"y":423.66666666666663},"endPoint":{"x":2436,"y":502.42857142857144},"bendPoints":[{"x":1472,"y":424},{"x":1629,"y":424},{"x":1629,"y":502},{"x":1663,"y":502.42857142857144}]}],"labels":[{"x":1528,"y":427,"w":79,"h":16,"text":"first lines"}]},{"id":"e16","sections":[{"startPoint":{"x":2658,"y":502.42857142857144},"endPoint":{"x":2784,"y":502.42857142857144},"bendPoints":[]}],"labels":[{"x":2678,"y":483.42857142857144,"w":86,"h":16,"text":"2 file lists"}]},{"id":"e17","sections":[{"startPoint":{"x":1424,"y":440.33333333333337},"endPoint":{"x":2784,"y":522.4285714285714},"bendPoints":[{"x":1472,"y":440},{"x":1494,"y":440},{"x":1494,"y":542},{"x":1663,"y":542.4285714285714},{"x":2774,"y":542.4285714285714},{"x":2774,"y":522.4285714285714}]}],"labels":[{"x":1534,"y":545,"w":67,"h":16,"text":"CSV files"}]},{"id":"e18","sections":[{"startPoint":{"x":3006,"y":512.4285714285714},"endPoint":{"x":3222,"y":621},"bendPoints":[{"x":3058,"y":512.4285714285714},{"x":3058,"y":621}]}],"labels":[]},{"id":"e19","sections":[{"startPoint":{"x":2302,"y":296.42857142857144},"endPoint":{"x":2542.333333333333,"y":352.42857142857144},"bendPoints":[{"x":2333,"y":296.42857142857144},{"x":2333,"y":286.42857142857144},{"x":2398,"y":286.42857142857144},{"x":2398,"y":352.42857142857144}]}],"labels":[{"x":2343,"y":289.42857142857144,"w":35,"h":16,"text":"runs"}]},{"id":"e20","sections":[{"startPoint":{"x":2302,"y":316.42857142857144},"endPoint":{"x":2420,"y":492.42857142857144},"bendPoints":[{"x":2388,"y":316.42857142857144},{"x":2388,"y":492.42857142857144}]}],"labels":[{"x":2343,"y":319.42857142857144,"w":35,"h":16,"text":"runs"}]},{"id":"e21","sections":[{"startPoint":{"x":1936,"y":256.42857142857144},"endPoint":{"x":2413,"y":192.42857142857144},"bendPoints":[{"x":1967,"y":256.42857142857144},{"x":1967,"y":192.42857142857144}]}],"labels":[{"x":2160,"y":195.42857142857144,"w":67,"h":16,"text":"run first"}]},{"id":"e22","sections":[{"startPoint":{"x":1936,"y":276.42857142857144},"endPoint":{"x":2064,"y":276.42857142857144},"bendPoints":[]}],"labels":[{"x":1977,"y":279.42857142857144,"w":67,"h":16,"text":"run first"}]},{"id":"e23","sections":[{"startPoint":{"x":3884,"y":477},"endPoint":{"x":3953,"y":417},"bendPoints":[{"x":3894,"y":477},{"x":3894,"y":417}]}],"labels":[{"x":3904,"y":420,"w":29,"h":16,"text":"UTC"}]},{"id":"e24","sections":[{"startPoint":{"x":3884,"y":497},"endPoint":{"x":3953,"y":497},"bendPoints":[]}],"labels":[{"x":3904,"y":500,"w":29,"h":16,"text":"UTC"}]},{"id":"e25","sections":[{"startPoint":{"x":3433,"y":551},"endPoint":{"x":3953,"y":397},"bendPoints":[{"x":3564,"y":551},{"x":3564,"y":395},{"x":3943,"y":395},{"x":3943,"y":397}]}],"labels":[]},{"id":"e26","sections":[{"startPoint":{"x":3411,"y":621},"endPoint":{"x":3953,"y":477},"bendPoints":[{"x":3574,"y":621},{"x":3574,"y":406},{"x":3943,"y":406},{"x":3943,"y":477}]}],"labels":[]},{"id":"e27","sections":[{"startPoint":{"x":4163,"y":407},"endPoint":{"x":4263,"y":467},"bendPoints":[{"x":4253,"y":407},{"x":4253,"y":467}]}],"labels":[{"x":4183,"y":410,"w":60,"h":16,"text":"fs_clean"}]},{"id":"e28","sections":[{"startPoint":{"x":4163,"y":487},"endPoint":{"x":4263,"y":487},"bendPoints":[]}],"labels":[{"x":4183,"y":490,"w":60,"h":16,"text":"so_clean"}]},{"id":"e29","sections":[{"startPoint":{"x":4473,"y":477},"endPoint":{"x":4611,"y":477},"bendPoints":[]}],"labels":[{"x":4493,"y":480,"w":98,"h":16,"text":"readings_clean"}]},{"id":"e30","sections":[{"startPoint":{"x":4821,"y":477},"endPoint":{"x":4991,"y":477},"bendPoints":[]}],"labels":[{"x":4857,"y":480,"w":98,"h":16,"text":"readings_dedup"}]},{"id":"e31","sections":[{"startPoint":{"x":3484,"y":341},"endPoint":{"x":4611,"y":355},"bendPoints":[{"x":3554,"y":341},{"x":3554,"y":355}]}],"labels":[]},{"id":"e32","sections":[{"startPoint":{"x":3462.5,"y":411},"endPoint":{"x":4611,"y":370},"bendPoints":[{"x":3554,"y":411},{"x":3554,"y":366},{"x":4601,"y":366},{"x":4601,"y":370}]}],"labels":[]},{"id":"e33","sections":[{"startPoint":{"x":3429,"y":279.33333333333337},"endPoint":{"x":4611,"y":340},"bendPoints":[{"x":3532,"y":279},{"x":3564,"y":279},{"x":3564,"y":340}]}],"labels":[]},{"id":"e34","sections":[{"startPoint":{"x":4821,"y":355},"endPoint":{"x":4991,"y":457},"bendPoints":[{"x":4981,"y":355},{"x":4981,"y":457}]}],"labels":[{"x":4841,"y":336,"w":130,"h":16,"text":"states, device_size"}]},{"id":"e35","sections":[{"startPoint":{"x":5205,"y":467},"endPoint":{"x":5356,"y":467},"bendPoints":[]}],"labels":[{"x":5225,"y":470,"w":111,"h":16,"text":"readings_flagged"}]},{"id":"e36","sections":[{"startPoint":{"x":5594,"y":467},"endPoint":{"x":5681.5,"y":467},"bendPoints":[]}],"labels":[]},{"id":"e37","sections":[{"startPoint":{"x":5851.5,"y":479.5},"endPoint":{"x":5380,"y":627},"bendPoints":[{"x":5891,"y":479.5},{"x":5891,"y":683},{"x":3643,"y":683},{"x":3643,"y":627}]}],"labels":[]},{"id":"e38","sections":[{"startPoint":{"x":5594,"y":627},"endPoint":{"x":5656,"y":537},"bendPoints":[{"x":5625,"y":627},{"x":5625,"y":537}]}],"labels":[]},{"id":"e39","sections":[{"startPoint":{"x":3447.5,"y":481},"endPoint":{"x":6257,"y":617},"bendPoints":[{"x":3584,"y":481},{"x":3584,"y":723},{"x":6117,"y":723},{"x":6117,"y":617}]}],"labels":[]},{"id":"e40","sections":[{"startPoint":{"x":6510,"y":617},"endPoint":{"x":6766.5,"y":657},"bendPoints":[{"x":6722,"y":617},{"x":6722,"y":657}]}],"labels":[]},{"id":"e41","sections":[{"startPoint":{"x":3401.5,"y":131},"endPoint":{"x":6269.4,"y":362},"bendPoints":[{"x":3554,"y":131},{"x":3554,"y":190},{"x":6137,"y":190},{"x":6137,"y":367},{"x":6237,"y":367},{"x":6237,"y":362}]}],"labels":[]},{"id":"e42","sections":[{"startPoint":{"x":3401.5,"y":201},"endPoint":{"x":6269.4,"y":377},"bendPoints":[{"x":6127,"y":201},{"x":6127,"y":377}]}],"labels":[]},{"id":"e43","sections":[{"startPoint":{"x":3429,"y":262.66666666666663},"endPoint":{"x":6269.4,"y":392},"bendPoints":[{"x":3532,"y":263},{"x":3554,"y":263},{"x":3554,"y":212},{"x":6117,"y":212},{"x":6117,"y":392}]}],"labels":[]},{"id":"e44","sections":[{"startPoint":{"x":6491.4,"y":387},"endPoint":{"x":6766.5,"y":377},"bendPoints":[{"x":6722,"y":387},{"x":6722,"y":377}]}],"labels":[]},{"id":"e45","sections":[{"startPoint":{"x":6491.4,"y":367},"endPoint":{"x":6771,"y":307},"bendPoints":[{"x":6722,"y":367},{"x":6722,"y":307}]}],"labels":[]},{"id":"e46","sections":[{"startPoint":{"x":5851.5,"y":454.5},"endPoint":{"x":6278.5,"y":537},"bendPoints":[{"x":5928,"y":455},{"x":5950,"y":455},{"x":5950,"y":402},{"x":6237,"y":402},{"x":6237,"y":537}]}],"labels":[{"x":5984,"y":383,"w":111,"h":16,"text":"first / last day"}]},{"id":"e47","sections":[{"startPoint":{"x":6488.5,"y":537},"endPoint":{"x":6766.5,"y":587},"bendPoints":[{"x":6722,"y":537},{"x":6722,"y":587}]}],"labels":[]},{"id":"e48","sections":[{"startPoint":{"x":5851.5,"y":467},"endPoint":{"x":6278.5,"y":467},"bendPoints":[]}],"labels":[]},{"id":"e49","sections":[{"startPoint":{"x":6941,"y":298.66666666666663},"endPoint":{"x":6278.5,"y":447},"bendPoints":[{"x":6981,"y":298.6666666666667},{"x":6981,"y":218},{"x":6196,"y":218},{"x":6196,"y":357},{"x":6247,"y":357},{"x":6247,"y":447}]}],"labels":[{"x":6551,"y":199,"w":161,"h":16,"text":"station of each inverter"}]},{"id":"e50","sections":[{"startPoint":{"x":6488.5,"y":447},"endPoint":{"x":6771,"y":447},"bendPoints":[]}],"labels":[]},{"id":"e51","sections":[{"startPoint":{"x":6488.5,"y":467},"endPoint":{"x":6753,"y":517},"bendPoints":[{"x":6722,"y":467},{"x":6722,"y":517}]}],"labels":[]},{"id":"e52","sections":[{"startPoint":{"x":6950,"y":508.66666666666663},"endPoint":{"x":7270,"y":498},"bendPoints":[{"x":7018,"y":509},{"x":7040,"y":509},{"x":7040,"y":498}]}],"labels":[]},{"id":"e53","sections":[{"startPoint":{"x":6941,"y":455.33333333333337},"endPoint":{"x":7270,"y":478},"bendPoints":[{"x":7018,"y":455},{"x":7188,"y":455},{"x":7188,"y":478}]}],"labels":[]},{"id":"e54","sections":[{"startPoint":{"x":6941,"y":438.66666666666663},"endPoint":{"x":7270,"y":408},"bendPoints":[{"x":7018,"y":439},{"x":7188,"y":439},{"x":7188,"y":408}]}],"labels":[]},{"id":"e55","sections":[{"startPoint":{"x":6941,"y":315.3333333333333},"endPoint":{"x":7698,"y":473},"bendPoints":[{"x":7018,"y":315},{"x":7188,"y":315},{"x":7188,"y":367},{"x":7688,"y":367},{"x":7688,"y":473}]}],"labels":[]},{"id":"e56","sections":[{"startPoint":{"x":6950,"y":525.3333333333334},"endPoint":{"x":7698,"y":503},"bendPoints":[{"x":7018,"y":525},{"x":7188,"y":525},{"x":7188,"y":528},{"x":7688,"y":528},{"x":7688,"y":503}]}],"labels":[]},{"id":"e57","sections":[{"startPoint":{"x":7484,"y":488},"endPoint":{"x":7698,"y":488},"bendPoints":[]}],"labels":[{"x":7504,"y":491,"w":174,"h":16,"text":"[Energy], [Days with data]"}]},{"id":"e58","sections":[{"startPoint":{"x":6936.5,"y":587},"endPoint":{"x":7254,"y":538},"bendPoints":[{"x":7188,"y":587},{"x":7188,"y":538}]}],"labels":[{"x":7074,"y":590,"w":92,"h":16,"text":"relationships"}]},{"id":"e59","sections":[{"startPoint":{"x":6936.5,"y":377},"endPoint":{"x":7254,"y":377},"bendPoints":[]}],"labels":[{"x":7074,"y":380,"w":92,"h":16,"text":"relationships"}]},{"id":"e60","sections":[{"startPoint":{"x":6936.5,"y":657},"endPoint":{"x":7254,"y":548},"bendPoints":[{"x":7198,"y":657},{"x":7198,"y":548}]}],"labels":[{"x":7074,"y":660,"w":92,"h":16,"text":"relationships"}]},{"id":"e61","sections":[{"startPoint":{"x":7924,"y":367},"endPoint":{"x":8043,"y":367},"bendPoints":[]}],"labels":[{"x":7944,"y":370,"w":79,"h":16,"text":"Direct Lake"}]}],"layers":{"L_source":"Source","L_landing":"Landing","L_bronze":"Bronze","L_silver":"Silver","L_gold":"Gold","L_serve":"Serve"}}</script>
+<script>
+(function(){
+const G = JSON.parse(document.getElementById('graph').textContent);
+const LY = JSON.parse(document.getElementById('layout').textContent);
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('svg'), world=document.getElementById('world');
+const LAYER_INFO={
+  source:{name:'Source',lid:'L_source',tag:'the paper’s files, made messy on your PC',text:'The Mendeley files from the SolarMagix paper, downloaded and then made messy again by fault injection so the later layers have real problems to solve.'},
+  landing:{name:'Landing',lid:'L_landing',tag:'raw CSV files, untouched',text:'Raw CSV files uploaded to the lakehouse Files area. Nothing is changed here.'},
+  bronze:{name:'Bronze',lid:'L_bronze',tag:'everything as text + source_file',text:'Load every file into Delta tables, keep every column as text and record which file each row came from. Types are fixed later, so a bad value can never stop a load.'},
+  silver:{name:'Silver',lid:'L_silver',tag:'typed, deduplicated, flagged',text:'One typed table for both vendors: UTC timestamps, decimals, duplicates removed and six quality flags. Flag, don’t delete.'},
+  gold:{name:'Gold',lid:'L_gold',tag:'star schema in the warehouse',text:'A star schema (4 dimensions, 2 facts) in the warehouse, rebuilt by one T-SQL procedure.'},
+  serve:{name:'Serve',lid:'L_serve',tag:'semantic model, DAX, report',text:'A Direct Lake semantic model with DAX measures, and the Power BI report on top.'}
+};
+const LAYER_OF_L={L_source:'source',L_landing:'landing',L_bronze:'bronze',L_silver:'silver',L_gold:'gold',L_serve:'serve'};
+const colorVar=l=>`var(--c-${l})`;
+const GROUP_TEXT={
+  g_local:'Runs on your own computer before anything reaches Fabric. Not part of the workspace.',
+  g_landing:'The Files area of the lakehouse lh_solar. You upload the three folders here by hand.',
+  g_nb00:'Creates one schema per layer in the lakehouse. Run it once, first.',
+  g_nb10:'A plain Python notebook (no Spark) for six tiny reference files. pandas reads them and deltalake writes them to OneLake.',
+  g_nb11:'Reads the whole FusionSolar folder with Spark in one call.',
+  g_nb12:'Solis files use two delimiters, so plain Python sorts them first, then Spark reads each group with the right separator.',
+  g_nb19:'A runner notebook. It starts nb_11 and nb_12 in parallel on one Spark session: 47 s in total instead of about 85 s.',
+  g_bronze:'Eight Delta tables in the bronze schema of lh_solar. All columns are text.',
+  g_nb20:'Builds a chain of temporary views, checks the row counts after each step and writes one Delta table at the end.',
+  g_silver:'Two tables in the silver schema of lh_solar.',
+  g_nb21:'Declares the six rules once as constraints on a materialized lake view.',
+  g_proc:'One stored procedure in the warehouse wh_solar drops and recreates all six gold tables. EXEC gold.usp_load; takes about 18 seconds. The four cards are its statements in order.',
+  g_gold:'Six tables in the gold schema of the warehouse. The warehouse reads the lakehouse with three-part names such as lh_solar.silver.readings.',
+  g_sm:'Direct Lake semantic model on the six gold tables: 7 many-to-one relationships, single direction, dim_date marked as the date table.'
+};
+const LANG_COLOR={'Python':'#3572a5','PySpark':'#d4562b','Spark SQL':'#c2410c','T-SQL':'#334155','DAX':'#2f8a6e'};
+
+// ---------- adjacency (edges touching a group expand to its children)
+const kids={}; Object.entries(G.nodes).forEach(([id,n])=>{ if(n.parent){(kids[n.parent]=kids[n.parent]||[]).push(id);} });
+const expand=id=>G.groups[id]?(kids[id]||[]):[id];
+const out={},inc={};
+G.edges.forEach(e=>{ expand(e.source).forEach(s=>expand(e.target).forEach(t=>{ (out[s]=out[s]||[]).push({id:t,e}); (inc[t]=inc[t]||[]).push({id:s,e}); })); });
+function reach(start,map){const seen=new Set([start]),st=[start];while(st.length){const c=st.pop();(map[c]||[]).forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);st.push(x.id);}});}return seen;}
+
+// ---------- drawing helpers
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+const P=LY.pos;
+// layers
+const gLayers=el('g',{},world);
+Object.entries(LAYER_OF_L).forEach(([lid,l])=>{const p=P[lid];if(!p)return;const info=LAYER_INFO[l];
+  el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:18,class:'layer-rect',fill:`var(--t-${l})`,stroke:colorVar(l),'stroke-opacity':.35},gLayers);
+  const t=el('text',{x:p.x+22,y:p.y+32,class:'layer-title',fill:colorVar(l)},gLayers);t.textContent=info.name;
+  const tg=el('text',{x:p.x+22+info.name.length*16.5+14,y:p.y+31,class:'layer-tag'},gLayers);tg.textContent=info.tag;
+});
+// groups
+const gGroups=el('g',{},world); const groupEls={};
+Object.entries(G.groups).forEach(([gid,gr])=>{const p=P[gid];if(!p)return;
+  const g=el('g',{class:'grp click','data-id':gid},gGroups); groupEls[gid]=g;
+  el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:12,class:'grp-rect'},g);
+  const head=el('g',{class:'grp-head',tabindex:0,role:'button','aria-label':gr.label},g);
+  el('rect',{x:p.x,y:p.y,width:p.w,height:38,fill:'transparent'},head);
+  const n=el('text',{x:p.x+14,y:p.y+20,class:'grp-name'},head);n.textContent=gr.label;
+  const s=el('text',{x:p.x+14,y:p.y+34,class:'grp-sub'},head);s.textContent=gr.sub;
+  head.addEventListener('click',ev=>{ev.stopPropagation();select(gid);});
+  head.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();select(gid);}});
+});
+// edges
+const gEdges=el('g',{},world); const edgeEls=[];
+function pathOf(sec){const pts=[sec.startPoint,...(sec.bendPoints||[]),sec.endPoint];let d=`M${pts[0].x},${pts[0].y}`;const r=8;
+  for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i],c=pts[i+1];
+    const d1=Math.hypot(b.x-a.x,b.y-a.y),d2=Math.hypot(c.x-b.x,c.y-b.y);const rr=Math.min(r,d1/2,d2/2);
+    const p1={x:b.x-(b.x-a.x)/d1*rr,y:b.y-(b.y-a.y)/d1*rr},p2={x:b.x+(c.x-b.x)/d2*rr,y:b.y+(c.y-b.y)/d2*rr};
+    d+=` L${p1.x},${p1.y} Q${b.x},${b.y} ${p2.x},${p2.y}`;}
+  const z=pts[pts.length-1];return d+` L${z.x},${z.y}`;}
+const defs=el('defs',{},svg);
+[['arr','var(--edge)'],['arrSoft','var(--edge-soft)'],['arrSel','var(--sel)']].forEach(([id,c])=>{const m=el('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0 L10,5 L0,10 z',fill:c},m);});
+LY.edges.forEach((le,i)=>{const e=G.edges[i];const g=el('g',{class:'edge '+(e.kind==='order'?'order':'data')},gEdges);
+  (le.sections||[]).forEach(sec=>el('path',{d:pathOf(sec),'marker-end':`url(#${e.kind==='order'?'arrSoft':'arr'})`},g));
+  (le.labels||[]).forEach(l=>{const t=el('text',{x:l.x+l.w/2,y:l.y+l.h/2+3.5,'text-anchor':'middle'},g);t.textContent=l.text;});
+  edgeEls.push({g,e});});
+// nodes
+const gNodes=el('g',{},world); const nodeEls={};
+Object.entries(G.nodes).forEach(([id,n])=>{const p=P[id];if(!p)return;
+  const g=el('g',{class:'node '+n.kind,'data-id':id,tabindex:0,role:'button','aria-label':n.title},gNodes); nodeEls[id]=g;
+  if(n.kind==='code'){
+    el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:9,class:'box'},g);
+    const t=el('text',{x:p.x+12,y:p.y+24,class:'t'},g);t.textContent=n.title;
+    const s=el('text',{x:p.x+12,y:p.y+44,class:'s'},g);s.textContent=n.where;
+    const lc=LANG_COLOR[n.lang]||'#555';const cw=n.lang.length*6.6+12;
+    el('rect',{x:p.x+p.w-cw-10,y:p.y+33,width:cw,height:16,rx:4,fill:lc},g);
+    const c=el('text',{x:p.x+p.w-cw/2-10,y:p.y+44.5,'text-anchor':'middle',class:'chip',fill:'#fff'},g);c.textContent=n.lang;
+  }else{
+    el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:p.h/2,class:'box',fill:`var(--t-${n.layer})`},g);
+    el('rect',{x:p.x+.75,y:p.y+.75,width:p.w-1.5,height:p.h-1.5,rx:p.h/2,fill:'none',stroke:colorVar(n.layer),'stroke-opacity':.55,'stroke-width':1.2},g);
+    // cylinder icon
+    const cx=p.x+20,cy=p.y+p.h/2;const ic=el('g',{fill:'none',stroke:colorVar(n.layer),'stroke-width':1.4},g);
+    el('ellipse',{cx,cy:cy-6,rx:7,ry:2.6},ic);el('path',{d:`M${cx-7},${cy-6} v12 a7,2.6 0 0 0 14,0 v-12`},ic);
+    const t=el('text',{x:p.x+36,y:p.y+21,class:'t'},g);t.textContent=n.title;
+    const s=el('text',{x:p.x+36,y:p.y+37,class:'s'},g);s.textContent=n.rows;
+  }
+  g.addEventListener('click',ev=>{ev.stopPropagation();if(!moved)select(id);});
+  g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();select(id);}});
+});
+
+// ---------- pan & zoom
+let view={x:0,y:0,k:1}; const MINK=0.08,MAXK=2.2;
+function apply(){world.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);svg.classList.toggle('zoomed-out',view.k<0.42);updateMini();}
+function zoomAt(f,cx,cy){const k=Math.max(MINK,Math.min(MAXK,view.k*f));const r=k/view.k;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.k=k;apply();}
+function rect(){return svg.getBoundingClientRect();}
+function fitBox(x,y,w,h,maxk){const R=rect();const panelW=panel.classList.contains('open')&&R.width>720?Math.min(520,R.width):0;const ph=panel.classList.contains('open')&&R.width<=720?R.height*0.68:0;
+  const lg=document.getElementById('legend');const lw=(lg.open&&R.width>900)?lg.offsetWidth+24:0;
+  const W=R.width-panelW-lw-40,H=R.height-ph-40;const k=Math.max(MINK,Math.min(maxk||1.1,W/w,H/h));view.k=k;view.x=lw+20+(W-w*k)/2-x*k;view.y=20+(H-h*k)/2-y*k;apply();}
+let anim=null;
+function flyTo(x,y,w,h,maxk){const from={...view};fitBox(x,y,w,h,maxk);const to={...view};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){return;}
+  view={...from};const t0=performance.now();cancelAnimationFrame(anim);
+  const stepf=t=>{const u=Math.min(1,(t-t0)/380),e=1-Math.pow(1-u,3);view={x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e,k:from.k+(to.k-from.k)*e};apply();if(u<1)anim=requestAnimationFrame(stepf);};
+  anim=requestAnimationFrame(stepf);}
+svg.addEventListener('wheel',ev=>{ev.preventDefault();const R=rect();
+  const isMouseWheel=ev.deltaMode!==0||(ev.deltaX===0&&Math.abs(ev.deltaY)>=50&&Number.isInteger(ev.deltaY));
+  if(ev.ctrlKey||isMouseWheel){zoomAt(Math.exp(-ev.deltaY*(ev.ctrlKey?0.01:0.0015)*(ev.deltaMode===1?30:1)),ev.clientX-R.left,ev.clientY-R.top);}
+  else{view.x-=ev.deltaX;view.y-=ev.deltaY;apply();}
+  hideHint();},{passive:false});
+const pts=new Map();let moved=false,last=null,pinch=null;
+let downEl=null;
+svg.addEventListener('pointerdown',ev=>{downEl=ev.target;svg.setPointerCapture(ev.pointerId);pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});moved=false;
+  if(pts.size===1)last={x:ev.clientX,y:ev.clientY};
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)};}});
+svg.addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId))return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const R=rect();zoomAt(d/pinch.d,(a.x+b.x)/2-R.left,(a.y+b.y)/2-R.top);pinch.d=d;moved=true;return;}
+  if(last){const dx=ev.clientX-last.x,dy=ev.clientY-last.y;if(Math.abs(dx)+Math.abs(dy)>3||moved){moved=true;svg.classList.add('panning');view.x+=dx;view.y+=dy;last={x:ev.clientX,y:ev.clientY};apply();hideHint();}}});
+function endPtr(ev){pts.delete(ev.pointerId);if(pts.size<2)pinch=null;if(pts.size===0){last=null;svg.classList.remove('panning');}else{const v=[...pts.values()][0];last={x:v.x,y:v.y};}}
+svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
+svg.addEventListener('click',()=>{if(moved)return;const n=downEl&&downEl.closest?downEl.closest('.node,.grp'):null;if(n&&n.dataset.id)select(n.dataset.id);else clearSel();});
+document.getElementById('zin').onclick=()=>{const R=rect();zoomAt(1.3,R.width/2,R.height/2);};
+document.getElementById('zout').onclick=()=>{const R=rect();zoomAt(1/1.3,R.width/2,R.height/2);};
+document.getElementById('fitBtn').onclick=()=>{clearSel();flyTo(0,0,LY.w,LY.h,1);};
+let hintT=setTimeout(hideHint,7000);function hideHint(){document.getElementById('hint').style.opacity=0;}
+
+// ---------- minimap
+const mini=document.getElementById('miniSvg');mini.setAttribute('viewBox',`0 0 ${LY.w} ${LY.h}`);
+Object.entries(LAYER_OF_L).forEach(([lid,l])=>{const p=P[lid];if(p)el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,fill:colorVar(l),'fill-opacity':.25},mini);});
+Object.keys(G.nodes).forEach(id=>{const p=P[id];if(p)el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,fill:'var(--faint)','fill-opacity':.7},mini);});
+const vp=el('rect',{class:'vp'},mini);
+function updateMini(){const R=rect();vp.setAttribute('x',-view.x/view.k);vp.setAttribute('y',-view.y/view.k);vp.setAttribute('width',R.width/view.k);vp.setAttribute('height',R.height/view.k);}
+const miniBox=document.getElementById('mini');
+function miniJump(ev){const r=miniBox.getBoundingClientRect();const wx=(ev.clientX-r.left)/r.width*LY.w,wy=(ev.clientY-r.top)/r.height*LY.h;const R=rect();view.x=R.width/2-wx*view.k;view.y=R.height/2-wy*view.k;apply();}
+let miniDrag=false;miniBox.addEventListener('pointerdown',ev=>{miniDrag=true;miniBox.setPointerCapture(ev.pointerId);miniJump(ev);});
+miniBox.addEventListener('pointermove',ev=>{if(miniDrag)miniJump(ev);});miniBox.addEventListener('pointerup',()=>miniDrag=false);
+
+// ---------- highlighter
+const KW={
+ py:new Set('import from as for in if else elif with open def return print and or not None True False lambda while try except class pass continue break raise is yield'.split(' ')),
+ sql:new Set('select from where and or not as on join left right inner outer full cross union all create replace temp temporary view table schema schemas if exists drop insert into values case when then else end group by order partition over desc asc distinct is null true false set show procedure begin exec materialized lake constraint check mismatch interval with count sum min max coalesce cast'.split(' ')),
+ dax:new Set('VAR RETURN TRUE FALSE'.split(' '))
+};
+function hl(code,lang){const kind=lang==='Python'||lang==='PySpark'?'py':(lang==='DAX'?'dax':'sql');
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const re=kind==='py'?/("""[\s\S]*?"""|f?"(?:\\.|[^"\\])*"|f?'(?:\\.|[^'\\])*')|(#[^\n]*)|(\b\d+(?:\.\d+)?\b)|(%%sql)|([A-Za-z_][A-Za-z0-9_]*)(\s*\()?/g
+                  :/('(?:''|[^'])*')|(--[^\n]*)|(\b\d+(?:\.\d+)?\b)|(%%sql)|([A-Za-z_][A-Za-z0-9_]*)(\s*\()?/g;
+  // embedded SQL inside python strings is coloured as SQL
+  let outS='',i=0,m;re.lastIndex=0;
+  while((m=re.exec(code))){outS+=esc(code.slice(i,m.index));i=re.lastIndex;
+    if(m[1]){ if(kind==='py'&&m[1].startsWith('"""')){outS+='<span class="tk-str">"""</span>'+hl(m[1].slice(3,-3),'Spark SQL')+'<span class="tk-str">"""</span>';} else outS+=`<span class="tk-str">${esc(m[1])}</span>`;}
+    else if(m[2])outS+=`<span class="tk-com">${esc(m[2])}</span>`;
+    else if(m[3])outS+=`<span class="tk-num">${m[3]}</span>`;
+    else if(m[4])outS+=`<span class="tk-mg">${m[4]}</span>`;
+    else if(m[5]){const w=m[5];const isKw=kind==='py'?KW.py.has(w):(kind==='dax'?(KW.dax.has(w)):KW.sql.has(w.toLowerCase()));
+      if(isKw&&!(m[6]&&kind==='sql'&&!['count','sum','min','max','coalesce','cast','exists'].includes(w.toLowerCase())))outS+=`<span class="tk-kw">${w}</span>`;
+      else if(m[6])outS+=`<span class="tk-fn">${w}</span>`;else outS+=w;
+      if(m[6])outS+=esc(m[6]);}
+  }
+  return outS+esc(code.slice(i));}
+
+// ---------- selection & panel
+const panel=document.getElementById('panel'),pCrumb=document.getElementById('pCrumb'),pTitle=document.getElementById('pTitle'),pMeta=document.getElementById('pMeta'),pBody=document.getElementById('pBody');
+let current=null;
+function labelOf(id){return G.nodes[id]?G.nodes[id].title:G.groups[id].label;}
+function chip(id){const b=document.createElement('button');b.type='button';b.className='jump';b.textContent=labelOf(id);b.onclick=()=>select(id,true);return b;}
+function clearSel(){current=null;world.classList.remove('dim');document.querySelectorAll('.hl,.sel').forEach(e=>e.classList.remove('hl','sel'));panel.classList.remove('open');}
+function highlight(set,selId){world.classList.add('dim');document.querySelectorAll('.hl,.sel').forEach(e=>e.classList.remove('hl','sel'));
+  set.forEach(id=>nodeEls[id]&&nodeEls[id].classList.add('hl'));
+  Object.entries(groupEls).forEach(([gid,g])=>{if((kids[gid]||[]).some(k=>set.has(k)))g.classList.add('hl');});
+  edgeEls.forEach(({g,e})=>{const s=expand(e.source),t=expand(e.target);if(s.some(x=>set.has(x))&&t.some(x=>set.has(x)))g.classList.add('hl');});
+  if(nodeEls[selId])nodeEls[selId].classList.add('sel');}
+function crumbFor(layer,extra){pCrumb.innerHTML='';const pill=document.createElement('span');pill.className='pill';pill.style.background=colorVar(layer);pill.textContent=LAYER_INFO[layer].name;pCrumb.appendChild(pill);
+  (extra||[]).forEach(x=>{const s=document.createElement('span');s.textContent='/ '+x;pCrumb.appendChild(s);});}
+function select(id,fly){current=id;hideHint();document.getElementById('legend').open=false;
+  if(G.groups[id]){const gr=G.groups[id];const members=kids[id]||[];
+    const set=new Set();members.forEach(m=>{reach(m,out).forEach(x=>set.add(x));reach(m,inc).forEach(x=>set.add(x));});highlight(set,null);groupEls[id].classList.add('hl');
+    crumbFor(gr.layer,[gr.sub]);pTitle.textContent=gr.label;pMeta.textContent=`${members.length} ${members.length===1?'block':'blocks'} inside`;
+    pBody.innerHTML='';const p=document.createElement('p');p.className='lead';p.textContent=GROUP_TEXT[id]||'';pBody.appendChild(p);
+    const bl=document.createElement('div');bl.className='blocks';
+    members.forEach(m=>{const n=G.nodes[m];const b=document.createElement('button');b.type='button';b.className='jump';b.innerHTML=`<span></span><small></small>`;b.firstChild.textContent=n.title;b.lastChild.textContent=n.kind==='code'?(n.where+' · '+n.lang):n.rows;b.onclick=()=>select(m,true);bl.appendChild(b);});
+    pBody.appendChild(bl);
+    if(id==='g_nb20'){const all=members.map(m=>G.nodes[m]).flatMap(n=>n.cells.map(c=>({...c,nb:n.title})));
+      const d=document.createElement('details');d.className='more';d.innerHTML='<summary>Read the whole notebook as one listing</summary>';const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-direction:column;gap:10px;margin-top:10px';all.forEach(c=>wrap.appendChild(cellEl(c)));d.appendChild(wrap);pBody.appendChild(d);}
+    panel.classList.add('open');pBody.scrollTop=0;
+    if(fly){const r=P[id];flyTo(r.x,r.y,r.w,r.h,1);}return;}
+  const n=G.nodes[id];const up=reach(id,inc),down=reach(id,out);const set=new Set([...up,...down]);highlight(set,id);
+  const gr=n.parent?G.groups[n.parent]:null;
+  crumbFor(n.layer,gr?[gr.label]:[]);pTitle.textContent=n.kind==='code'?(n.full||n.title):n.title;
+  pMeta.innerHTML='';
+  if(n.kind==='code'){pMeta.innerHTML=`<code></code> · ${n.engine.replace(/&/g,'&amp;').replace(/</g,'&lt;')}`;pMeta.firstChild.textContent=n.where;}
+  else pMeta.textContent=n.rows;
+  pBody.innerHTML='';const p=document.createElement('p');p.className='lead';p.textContent=n.lead;pBody.appendChild(p);
+  const ins=[...new Set((inc[id]||[]).map(x=>x.id))],outs=[...new Set((out[id]||[]).map(x=>x.id))];
+  if(ins.length||outs.length){const io=document.createElement('div');io.className='io';
+    [['Reads',ins],['Feeds',outs]].forEach(([lab,arr])=>{if(!arr.length)return;const s=document.createElement('span');s.textContent=lab;const c=document.createElement('div');c.className='chips';arr.forEach(a=>c.appendChild(chip(a)));io.appendChild(s);io.appendChild(c);});
+    pBody.appendChild(io);}
+  if(n.kind==='code'){(n.cells||[]).forEach(c=>pBody.appendChild(cellEl(c)));}
+  if(id==='t_checked'){const q=document.createElement('p');q.className='note';q.textContent='Nothing downstream reads this table. That is a design choice, not a gap: the gold procedure keeps invalid rows and marks them with is_valid instead.';pBody.appendChild(q);}
+  panel.classList.add('open');pBody.scrollTop=0;
+  if(fly){const r=P[id];flyTo(r.x-260,r.y-160,r.w+520,r.h+320,1);}
+}
+function cellEl(c){const box=document.createElement('div');box.className='cell';
+  const h=document.createElement('div');h.className='cell-h';const l=document.createElement('span');l.textContent=(c.nb?c.nb+' · ':'')+(c.label||'');h.appendChild(l);
+  const b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';
+  b.onclick=()=>{const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400);};
+    try{navigator.clipboard.writeText(c.code).then(done,()=>selectText(pre));}catch(e){selectText(pre);}};
+  h.appendChild(b);box.appendChild(h);
+  const pre=document.createElement('pre');if(c.code.split('\n').length>40)pre.className='long';pre.innerHTML=hl(c.code,c.lang);box.appendChild(pre);return box;}
+function selectText(node){const r=document.createRange();r.selectNodeContents(node);const s=getSelection();s.removeAllRanges();s.addRange(r);}
+document.getElementById('pClose').onclick=clearSel;
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')clearSel();});
+
+// ---------- legend
+const lb=document.getElementById('legendBody');
+Object.entries(LAYER_INFO).forEach(([l,info])=>{const r=document.createElement('div');r.className='lrow';r.tabIndex=0;r.setAttribute('role','button');
+  r.innerHTML=`<i style="background:${colorVar(l)}"></i><div><strong></strong> <span></span></div>`;r.querySelector('strong').textContent=info.name;r.querySelector('span').textContent=info.text;
+  const go=()=>{const p=P[info.lid];clearSel();flyTo(p.x,p.y,p.w,p.h,1);};r.onclick=go;r.onkeydown=ev=>{if(ev.key==='Enter')go();};lb.appendChild(r);});
+const keys=document.createElement('div');keys.className='keys';
+keys.innerHTML=`<svg width="40" height="18"><rect x="1" y="1" width="38" height="16" rx="4" fill="var(--surface)" stroke="var(--line)"/></svg><span>A code block: one cell or one SQL statement</span>
+<svg width="40" height="18"><rect x="1" y="1" width="38" height="16" rx="8" fill="var(--t-bronze)" stroke="var(--c-bronze)" stroke-opacity=".6"/></svg><span>A table or a folder of files</span>
+<svg width="40" height="18"><path d="M2 9 H34" stroke="var(--edge)" stroke-width="1.6"/><path d="M32 5 L38 9 L32 13z" fill="var(--edge)"/></svg><span>Data flows; the label is the temp view passed on</span>
+<svg width="40" height="18"><path d="M2 9 H34" stroke="var(--edge-soft)" stroke-width="1.6" stroke-dasharray="5 4"/><path d="M32 5 L38 9 L32 13z" fill="var(--edge-soft)"/></svg><span>Runs, or must run first (no data passed)</span>`;
+lb.appendChild(keys);
+const sn=document.createElement('div');sn.className='src-note';
+sn.textContent='Code comes from the project write-up of the Fabric build (the README and the code course), cell by cell. The fabric/ folder is not in the GitHub repo yet, so this is the documented version of each notebook, not a live sync. The full gold.usp_load procedure is included.';
+lb.appendChild(sn);
+
+// ---------- run order strip
+const ORDER=[['nb_00_setup','g_nb00','bronze'],['nb_10_bronze_reference','g_nb10','bronze'],['nb_19_bronze_run','g_nb19','bronze','runs nb_11 + nb_12'],['nb_20_silver','g_nb20','silver'],['nb_21_silver_checked','g_nb21','silver'],['EXEC gold.usp_load','g_proc','gold'],['rpt_solar','rpt','serve']];
+const ord=document.getElementById('order');
+ORDER.forEach(([name,target,layer,note],i)=>{if(i){const a=document.createElement('span');a.className='arrow';a.textContent='→';ord.appendChild(a);}
+  const b=document.createElement('button');b.type='button';b.className='step';b.innerHTML=`<b style="background:${colorVar(layer)}">${i+1}</b><code></code>`;b.querySelector('code').textContent=name;
+  if(note){const s=document.createElement('span');s.className='sep';s.textContent=note;b.appendChild(s);}
+  b.onclick=()=>select(target,true);ord.appendChild(b);});
+
+// ---------- theme toggle
+document.getElementById('themeBtn').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';};
+
+// ---------- start: source to bronze at a readable size
+function start(){const R=rect();const lg=document.getElementById('legend');if(R.width<720)lg.open=false;const lw=(lg.open&&R.width>900)?lg.offsetWidth+24:0;
+  const k=Math.max(0.35,Math.min(0.9,(R.height-30)/LY.h));view.k=k;view.y=Math.max(10,(R.height-LY.h*k)/2);view.x=14+lw;apply();}
+start();window.addEventListener('resize',updateMini);
+})();
+</script>
